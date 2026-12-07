@@ -10,6 +10,8 @@ public sealed class CategoryCache(
 {
     private const string CacheKey = "catalog:categories";
 
+    public void Invalidate() => memoryCache.Remove(CacheKey);
+
     public async Task<IReadOnlyList<CatalogCategory>> GetAsync(
         CancellationToken cancellationToken)
     {

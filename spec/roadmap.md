@@ -11,8 +11,8 @@
 - [x] feature_005_pagos_paypal — integración PayPal Checkout Orders (sandbox)
 
 ## Fase 2 — Iteración
-- [ ] feature_006_panel_administracion — gestión de productos y categorías (Identity)
-- [ ] feature_007_usuarios_y_historial — registro/login e historial de pedidos
+- [x] feature_006_panel_administracion — gestión de productos y categorías (Identity)
+- [x] feature_007_usuarios_y_historial — registro/login e historial de pedidos
 - [ ] feature_008_notificaciones — emails de confirmación de pedido
 - [ ] feature_009_imagenes_cloudinary — subida/gestión de imágenes en Cloudinary (requiere feature_006)
 
@@ -29,7 +29,7 @@
 | feature_003_modulo_carrito | Completada | Cookie HttpOnly, persistencia, snapshot de precios, validación de stock, UI, `IDbContextFactory` y token persistido al circuito |
 | feature_004_checkout_y_pedidos | Completada | Checkout validado; pedido PED secuencial, protegido por cookie; stock/carrito/pedido en transacción compartida |
 | feature_005_pagos_paypal | Completada | Sandbox E2E validado (PED-0003, US$2.26 @ 26.50); tasa congelada por pedido; rechazo permite reintentar |
-| feature_006_panel_administracion | Pendiente | Fase 2 |
-| feature_007_usuarios_y_historial | Pendiente | Fase 2 |
+| feature_006_panel_administracion | Completada | Identity (`identity`), rol `Administrador`, login/logout, CRUD de categorías y productos validado E2E y con pruebas |
+| feature_007_usuarios_y_historial | Completada | Registro/login, asociación de pedidos a Identity e historial protegido |
 | feature_008_notificaciones | Pendiente | Fase 2 |
 | feature_009_imagenes_cloudinary | Pendiente | Fase 2; requiere panel admin (006) |

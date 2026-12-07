@@ -87,6 +87,7 @@ public sealed class CheckoutService(
     public async Task<Result<OrderDetails>> ConfirmarAsync(
         string cartToken,
         ShippingAddressForm address,
+        string? userId = null,
         CancellationToken cancellationToken = default)
     {
         var revision = await IniciarAsync(cartToken, cancellationToken);
@@ -158,6 +159,7 @@ public sealed class CheckoutService(
             sharedTransaction.Transaction,
             new CreateOrderData(
                 cartToken,
+                userId,
                 new OrderAddressData(
                     address.Name,
                     address.AddressLine1,
@@ -186,9 +188,12 @@ public sealed class CheckoutService(
     public async Task<PaymentUiResult> CrearOrdenPaypalAsync(
         string numeroPedido,
         string cartToken,
+        string? userId = null,
         CancellationToken cancellationToken = default)
     {
-        var pedido = await orderReader.GetByNumberAsync(numeroPedido, cartToken, cancellationToken);
+        var pedido = userId is null
+            ? await orderReader.GetByNumberAsync(numeroPedido, cartToken, cancellationToken)
+            : await ObtenerPedidoDeUsuarioAsync(userId, numeroPedido, cancellationToken);
         if (pedido is null)
         {
             return PaymentUiResult.Failure("No encontramos el pedido solicitado.");
@@ -244,13 +249,13 @@ public sealed class CheckoutService(
                 gatewayResult.Error ?? "No se pudo iniciar el pago con PayPal.");
         }
 
-        var registered = await orderPaymentStore.RegisterPayPalOrderAsync(
-            pedido.Number,
-            cartToken,
-            gatewayResult.Value.OrderId,
-            exchangeRate,
-            amountUsd,
-            cancellationToken);
+        var registered = userId is null
+            ? await orderPaymentStore.RegisterPayPalOrderAsync(
+                pedido.Number, cartToken, gatewayResult.Value.OrderId,
+                exchangeRate, amountUsd, cancellationToken)
+            : await ObtenerPagoDeUsuarioStore().RegisterPayPalOrderForUserAsync(
+                userId, pedido.Number, gatewayResult.Value.OrderId,
+                exchangeRate, amountUsd, cancellationToken);
         if (!registered)
         {
             return PaymentUiResult.Failure(
@@ -267,9 +272,12 @@ public sealed class CheckoutService(
         string numeroPedido,
         string cartToken,
         string paypalOrderIdAprobada,
+        string? userId = null,
         CancellationToken cancellationToken = default)
     {
-        var pedido = await orderReader.GetByNumberAsync(numeroPedido, cartToken, cancellationToken);
+        var pedido = userId is null
+            ? await orderReader.GetByNumberAsync(numeroPedido, cartToken, cancellationToken)
+            : await ObtenerPedidoDeUsuarioAsync(userId, numeroPedido, cancellationToken);
         if (pedido is null)
         {
             return PaymentUiResult.Failure("No encontramos el pedido solicitado.");
@@ -328,20 +336,18 @@ public sealed class CheckoutService(
                 "El importe o la moneda recibidos de PayPal no coinciden con el pedido.");
         }
 
-        var paid = await orderPaymentStore.MarkPaidAsync(
-            pedido.Number,
-            cartToken,
-            pedido.PaypalOrderId,
-            capture.CaptureId,
-            capture.Amount,
-            capture.Currency,
-            cancellationToken);
+        var paid = userId is null
+            ? await orderPaymentStore.MarkPaidAsync(
+                pedido.Number, cartToken, pedido.PaypalOrderId,
+                capture.CaptureId, capture.Amount, capture.Currency, cancellationToken)
+            : await ObtenerPagoDeUsuarioStore().MarkPaidForUserAsync(
+                userId, pedido.Number, pedido.PaypalOrderId,
+                capture.CaptureId, capture.Amount, capture.Currency, cancellationToken);
         if (!paid)
         {
-            var refreshedOrder = await orderReader.GetByNumberAsync(
-                pedido.Number,
-                cartToken,
-                cancellationToken);
+            var refreshedOrder = userId is null
+                ? await orderReader.GetByNumberAsync(pedido.Number, cartToken, cancellationToken)
+                : await ObtenerPedidoDeUsuarioAsync(userId, pedido.Number, cancellationToken);
             if (refreshedOrder?.Status == "Pagado" &&
                 refreshedOrder.PaymentReference == capture.CaptureId)
             {
@@ -381,6 +387,19 @@ public sealed class CheckoutService(
             previous.Quantity == line.Quantity &&
             previous.CartUnitPrice == line.UnitPrice);
     }
+
+    private Task<OrderDetails?> ObtenerPedidoDeUsuarioAsync(
+        string userId,
+        string number,
+        CancellationToken cancellationToken) =>
+        (orderReader as IOrderHistoryReader)?.GetByUserIdAndNumberAsync(
+            userId, number, cancellationToken)
+        ?? Task.FromResult<OrderDetails?>(null);
+
+    private IUserOrderPaymentStore ObtenerPagoDeUsuarioStore() =>
+        orderPaymentStore as IUserOrderPaymentStore
+        ?? throw new InvalidOperationException(
+            "El almacenamiento de pagos por usuario no está configurado.");
 }
 
 public sealed record PaymentUiResult(

@@ -4,9 +4,13 @@
 @using System.Globalization
 @using Microsoft.JSInterop
 @using Shop.Contracts.Orders
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using Shop.Modules.Checkout.Application
 @using Shop.Web.Infrastructure
 @inject IOrderReader LectorPedidos
+@inject IOrderHistoryReader HistorialPedidos
+@inject AuthenticationStateProvider EstadoAutenticacion
 @inject CheckoutService ServicioCheckout
 @inject CartTokenAccessor TokenCarrito
 @inject IJSRuntime JS
@@ -142,9 +146,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        pedido = TokenCarrito.Token is null
-            ? null
-            : await LectorPedidos.GetByNumberAsync(Numero, TokenCarrito.Token);
+        pedido = await ObtenerPedidoAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -175,15 +177,17 @@ else
     [JSInvokable]
     public async Task<PaymentUiResult> CrearOrdenPaypal()
     {
-        if (TokenCarrito.Token is null)
+        var userId = await ObtenerUsuarioIdAsync();
+        if (userId is null && TokenCarrito.Token is null)
         {
             return PaymentUiResult.Failure("No se pudo validar la sesión de este pedido.");
         }
 
-        var result = await ServicioCheckout.CrearOrdenPaypalAsync(Numero, TokenCarrito.Token);
+        var result = await ServicioCheckout.CrearOrdenPaypalAsync(
+            Numero, TokenCarrito.Token ?? string.Empty, userId);
         if (result.Success)
         {
-            pedido = await LectorPedidos.GetByNumberAsync(Numero, TokenCarrito.Token);
+            pedido = await ObtenerPedidoAsync();
             await InvokeAsync(StateHasChanged);
         }
         else
@@ -198,20 +202,22 @@ else
     [JSInvokable]
     public async Task<PaymentUiResult> CapturarPagoPaypal(string paypalOrderIdAprobada)
     {
-        if (TokenCarrito.Token is null)
+        var userId = await ObtenerUsuarioIdAsync();
+        if (userId is null && TokenCarrito.Token is null)
         {
             return PaymentUiResult.Failure("No se pudo validar la sesión de este pedido.");
         }
 
         var result = await ServicioCheckout.CapturarPagoPaypalAsync(
             Numero,
-            TokenCarrito.Token,
-            paypalOrderIdAprobada);
+            TokenCarrito.Token ?? string.Empty,
+            paypalOrderIdAprobada,
+            userId);
         mensaje = result.Success
             ? $"Pago recibido correctamente. Referencia: {result.CaptureId}"
             : result.Message;
 
-        pedido = await LectorPedidos.GetByNumberAsync(Numero, TokenCarrito.Token);
+        pedido = await ObtenerPedidoAsync();
         await InvokeAsync(StateHasChanged);
         return result;
     }
@@ -245,6 +251,22 @@ else
         "Cancelado" => "Cancelado",
         _ => estado
     };
+
+    private async Task<string?> ObtenerUsuarioIdAsync()
+    {
+        var state = await EstadoAutenticacion.GetAuthenticationStateAsync();
+        return state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    }
+
+    private async Task<OrderDetails?> ObtenerPedidoAsync()
+    {
+        var userId = await ObtenerUsuarioIdAsync();
+        return userId is not null
+            ? await HistorialPedidos.GetByUserIdAndNumberAsync(userId, Numero)
+            : TokenCarrito.Token is null
+                ? null
+                : await LectorPedidos.GetByNumberAsync(Numero, TokenCarrito.Token);
+    }
 
     public async ValueTask DisposeAsync()
     {

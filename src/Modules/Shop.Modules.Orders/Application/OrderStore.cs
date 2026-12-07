@@ -8,7 +8,7 @@ using Shop.Modules.Orders.Infrastructure;
 namespace Shop.Modules.Orders.Application;
 
 internal sealed class OrderStore(IDbContextFactory<OrdersDbContext> dbContextFactory)
-    : IOrderWriter, IOrderReader, IOrderPaymentStore
+    : IOrderWriter, IOrderReader, IOrderPaymentStore, IOrderHistoryReader, IUserOrderPaymentStore
 {
     public async Task<OrderDetails> CreateAsync(
         DbConnection connection,
@@ -32,7 +32,7 @@ internal sealed class OrderStore(IDbContextFactory<OrdersDbContext> dbContextFac
                 linea.UnitPrice,
                 linea.Quantity))
             .ToList();
-        var pedido = Pedido.Crear(order.CartToken, direccion, lineas);
+        var pedido = Pedido.Crear(order.CartToken, order.UserId, direccion, lineas);
 
         var options = new DbContextOptionsBuilder<OrdersDbContext>()
             .UseSqlServer(connection)
@@ -63,6 +63,40 @@ internal sealed class OrderStore(IDbContextFactory<OrdersDbContext> dbContextFac
                 item => item.Secuencia == sequence && item.TokenCarrito == cartToken,
                 cancellationToken);
 
+        return pedido is null ? null : ToDetails(pedido);
+    }
+
+    public async Task<IReadOnlyList<OrderDetails>> GetByUserIdAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var pedidos = await db.Pedidos
+            .AsNoTracking()
+            .Include(item => item.Lineas)
+            .Where(item => item.UserId == userId)
+            .OrderByDescending(item => item.FechaCreacionUtc)
+            .ToListAsync(cancellationToken);
+        return pedidos.Select(ToDetails).ToList();
+    }
+
+    public async Task<OrderDetails?> GetByUserIdAndNumberAsync(
+        string userId,
+        string number,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryParseNumber(number, out var sequence))
+        {
+            return null;
+        }
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var pedido = await db.Pedidos
+            .AsNoTracking()
+            .Include(item => item.Lineas)
+            .SingleOrDefaultAsync(
+                item => item.UserId == userId && item.Secuencia == sequence,
+                cancellationToken);
         return pedido is null ? null : ToDetails(pedido);
     }
 
@@ -113,6 +147,65 @@ internal sealed class OrderStore(IDbContextFactory<OrdersDbContext> dbContextFac
         var pedido = await db.Pedidos.SingleOrDefaultAsync(
             item => item.Secuencia == sequence &&
                     item.TokenCarrito == cartToken &&
+                    item.Estado == EstadoPedido.PendienteDePago,
+            cancellationToken);
+        if (pedido is null)
+        {
+            return false;
+        }
+
+        pedido.MarcarPagado(paypalOrderId, captureId, amountUsd, currency);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> RegisterPayPalOrderForUserAsync(
+        string userId,
+        string number,
+        string paypalOrderId,
+        decimal exchangeRateHnlPerUsd,
+        decimal amountUsd,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryParseNumber(number, out var sequence))
+        {
+            return false;
+        }
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var pedido = await db.Pedidos.SingleOrDefaultAsync(
+            item => item.Secuencia == sequence &&
+                    item.UserId == userId &&
+                    item.Estado == EstadoPedido.PendienteDePago,
+            cancellationToken);
+        if (pedido is null)
+        {
+            return false;
+        }
+
+        pedido.RegistrarOrdenPaypal(paypalOrderId, exchangeRateHnlPerUsd, amountUsd);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> MarkPaidForUserAsync(
+        string userId,
+        string number,
+        string paypalOrderId,
+        string captureId,
+        decimal amountUsd,
+        string currency,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryParseNumber(number, out var sequence))
+        {
+            return false;
+        }
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var pedido = await db.Pedidos.SingleOrDefaultAsync(
+            item => item.Secuencia == sequence &&
+                    item.UserId == userId &&
                     item.Estado == EstadoPedido.PendienteDePago,
             cancellationToken);
         if (pedido is null)

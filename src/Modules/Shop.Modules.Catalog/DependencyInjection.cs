@@ -19,9 +19,12 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("ShopDatabase")));
         services.AddMemoryCache();
         services.AddScoped<CatalogoService>();
+        services.AddScoped<AdminCatalogService>();
         services.AddSingleton<CategoryCache>();
         services.AddScoped<IProductReader, ProductReader>();
         services.AddScoped<IProductWriter, ProductWriter>();
+        services.AddScoped<IAdminCatalogService>(provider =>
+            provider.GetRequiredService<AdminCatalogService>());
         return services;
     }
 }

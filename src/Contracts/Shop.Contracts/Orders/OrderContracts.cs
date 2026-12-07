@@ -19,6 +19,7 @@ public sealed record OrderLineData(
 
 public sealed record CreateOrderData(
     string CartToken,
+    string? UserId,
     OrderAddressData ShippingAddress,
     IReadOnlyList<OrderLineData> Lines);
 
@@ -57,6 +58,19 @@ public interface IOrderReader
         string number,
         string cartToken,
         CancellationToken cancellationToken = default);
+
+}
+
+public interface IOrderHistoryReader
+{
+    Task<IReadOnlyList<OrderDetails>> GetByUserIdAsync(
+        string userId,
+        CancellationToken cancellationToken = default);
+
+    Task<OrderDetails?> GetByUserIdAndNumberAsync(
+        string userId,
+        string number,
+        CancellationToken cancellationToken = default);
 }
 
 public interface IOrderPaymentStore
@@ -72,6 +86,26 @@ public interface IOrderPaymentStore
     Task<bool> MarkPaidAsync(
         string number,
         string cartToken,
+        string paypalOrderId,
+        string captureId,
+        decimal amountUsd,
+        string currency,
+        CancellationToken cancellationToken = default);
+}
+
+public interface IUserOrderPaymentStore
+{
+    Task<bool> RegisterPayPalOrderForUserAsync(
+        string userId,
+        string number,
+        string paypalOrderId,
+        decimal exchangeRateHnlPerUsd,
+        decimal amountUsd,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> MarkPaidForUserAsync(
+        string userId,
+        string number,
         string paypalOrderId,
         string captureId,
         decimal amountUsd,

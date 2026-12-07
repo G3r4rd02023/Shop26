@@ -1,0 +1,12 @@
+@page "/cuenta"
+@attribute [Authorize]
+
+<PageTitle>Mi cuenta</PageTitle>
+
+<h1>Mi cuenta</h1>
+<p>Consulta tus pedidos y el estado de tus compras.</p>
+<a class="btn btn-primary" href="/cuenta/pedidos">Ver mis pedidos</a>
+<form class="mt-3" method="post" action="/cuenta/auth/logout">
+    <AntiforgeryToken />
+    <button class="btn btn-link px-0" type="submit">Cerrar sesión</button>
+</form>

@@ -2,6 +2,8 @@
 @rendermode InteractiveServer
 @using Shop.Modules.Checkout.Application
 @using Shop.Web.Infrastructure
+@using System.Security.Claims
+@inject AuthenticationStateProvider EstadoAutenticacion
 @inject CheckoutService ServicioCheckout
 @inject CartTokenAccessor TokenCarrito
 @inject NavigationManager Navegacion
@@ -164,7 +166,9 @@ else
 
         enviando = true;
         mensaje = null;
-        var result = await ServicioCheckout.ConfirmarAsync(TokenCarrito.Token, direccion);
+        var authState = await EstadoAutenticacion.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var result = await ServicioCheckout.ConfirmarAsync(TokenCarrito.Token, direccion, userId);
         if (result.IsFailure)
         {
             mensaje = result.Error;

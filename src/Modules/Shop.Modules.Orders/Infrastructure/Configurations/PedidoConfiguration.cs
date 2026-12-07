@@ -18,6 +18,8 @@ internal sealed class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
 
         builder.HasIndex(pedido => pedido.Secuencia).IsUnique();
         builder.Property(pedido => pedido.TokenCarrito).HasMaxLength(64).IsRequired();
+        builder.Property(pedido => pedido.UserId).HasMaxLength(450);
+        builder.HasIndex(pedido => pedido.UserId);
         builder.Property(pedido => pedido.Estado)
             .HasConversion<string>()
             .HasMaxLength(32)

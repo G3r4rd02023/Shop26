@@ -1,0 +1,130 @@
+@page "/admin/categorias"
+@page "/admin/categorias/editar/{Id:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Administrador")]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.EntityFrameworkCore
+@using Shop.Contracts.Catalog
+@inject IAdminCatalogService CatalogoAdmin
+@inject NavigationManager Navegacion
+
+<PageTitle>Categorías</PageTitle>
+
+<h1>Categorías</h1>
+<p><a href="/admin">Volver al panel</a></p>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert @(error ? "alert-danger" : "alert-success")">@mensaje</div>
+}
+
+<div class="row g-4">
+    <section class="col-lg-5">
+        <h2 class="h4">@(Id.HasValue ? "Editar categoría" : "Nueva categoría")</h2>
+        <EditForm Model="modelo" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" />
+            <div class="mb-3">
+                <label class="form-label" for="nombreCategoria">Nombre</label>
+                <InputText id="nombreCategoria" class="form-control" @bind-Value="modelo.Name" />
+                <ValidationMessage For="@(() => modelo.Name)" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="slugCategoria">Slug</label>
+                <InputText id="slugCategoria" class="form-control" @bind-Value="modelo.Slug" />
+                <ValidationMessage For="@(() => modelo.Slug)" />
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar</button>
+            @if (Id.HasValue)
+            {
+                <a class="btn btn-link" href="/admin/categorias">Cancelar</a>
+            }
+        </EditForm>
+    </section>
+    <section class="col-lg-7">
+        <h2 class="h4">Categorías existentes</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Nombre</th><th>Slug</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var categoria in categorias)
+                    {
+                        <tr>
+                            <td>@categoria.Name</td>
+                            <td>@categoria.Slug</td>
+                            <td>@(categoria.IsActive ? "Activa" : "Inactiva")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" href="/admin/categorias/editar/@categoria.Id">Editar</a>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => Alternar(categoria.Id)">
+                                    @(categoria.IsActive ? "Desactivar" : "Activar")
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private List<AdminCategory> categorias = [];
+    private CategoryForm modelo = new();
+    private string? mensaje;
+    private bool error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        categorias = (await CatalogoAdmin.GetCategoriesAsync()).ToList();
+        modelo = new();
+        if (Id.HasValue)
+        {
+            var categoria = await CatalogoAdmin.GetCategoryAsync(Id.Value);
+            if (categoria is not null)
+            {
+                modelo = new() { Name = categoria.Name, Slug = categoria.Slug };
+            }
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            if (Id.HasValue)
+            {
+                await CatalogoAdmin.UpdateCategoryAsync(Id.Value, new SaveCategoryData(modelo.Name, modelo.Slug));
+                mensaje = "Categoría actualizada.";
+            }
+            else
+            {
+                await CatalogoAdmin.CreateCategoryAsync(new SaveCategoryData(modelo.Name, modelo.Slug));
+                mensaje = "Categoría creada.";
+                modelo = new();
+            }
+            error = false;
+            categorias = (await CatalogoAdmin.GetCategoriesAsync()).ToList();
+        }
+        catch (Exception ex) when (ex is ArgumentException or DbUpdateException)
+        {
+            error = true;
+            mensaje = "No se pudo guardar la categoría. Comprueba que el nombre y slug no estén repetidos.";
+        }
+    }
+
+    private async Task Alternar(Guid id)
+    {
+        await CatalogoAdmin.ToggleCategoryAsync(id);
+        categorias = (await CatalogoAdmin.GetCategoriesAsync()).ToList();
+    }
+
+    private sealed class CategoryForm
+    {
+        [Required(ErrorMessage = "El nombre es obligatorio.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "El slug es obligatorio.")]
+        public string Slug { get; set; } = string.Empty;
+    }
+}

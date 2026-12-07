@@ -88,4 +88,58 @@ public sealed class Product
     }
 
     public void Deactivate() => IsActive = false;
+
+    public void Update(
+        string name,
+        string slug,
+        string description,
+        decimal price,
+        int stock,
+        string? imageUrl,
+        Guid categoryId)
+    {
+        Validate(name, slug, price, stock, categoryId);
+        Name = name.Trim();
+        Slug = slug.Trim().ToLowerInvariant();
+        Description = description.Trim();
+        Price = decimal.Round(price, 2);
+        Stock = stock;
+        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
+        CategoryId = categoryId;
+    }
+
+    public void ToggleActive() => IsActive = !IsActive;
+
+    private static void Validate(
+        string name,
+        string slug,
+        decimal price,
+        int stock,
+        Guid categoryId)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("El nombre del producto es obligatorio.", nameof(name));
+        }
+
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            throw new ArgumentException("El slug del producto es obligatorio.", nameof(slug));
+        }
+
+        if (price <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(price), "El precio debe ser mayor que cero.");
+        }
+
+        if (stock < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(stock), "El stock no puede ser negativo.");
+        }
+
+        if (categoryId == Guid.Empty)
+        {
+            throw new ArgumentException("La categoría es obligatoria.", nameof(categoryId));
+        }
+    }
 }

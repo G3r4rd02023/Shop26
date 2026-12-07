@@ -18,7 +18,9 @@ public static class DependencyInjection
         services.AddScoped<OrderStore>();
         services.AddScoped<IOrderWriter>(provider => provider.GetRequiredService<OrderStore>());
         services.AddScoped<IOrderReader>(provider => provider.GetRequiredService<OrderStore>());
+        services.AddScoped<IOrderHistoryReader>(provider => provider.GetRequiredService<OrderStore>());
         services.AddScoped<IOrderPaymentStore>(provider => provider.GetRequiredService<OrderStore>());
+        services.AddScoped<IUserOrderPaymentStore>(provider => provider.GetRequiredService<OrderStore>());
         return services;
     }
 }

@@ -8,10 +8,11 @@ public sealed class Pedido
     {
     }
 
-    private Pedido(string tokenCarrito, DireccionEnvio direccionEnvio, IReadOnlyCollection<LineaPedido> lineas)
+    private Pedido(string tokenCarrito, string? userId, DireccionEnvio direccionEnvio, IReadOnlyCollection<LineaPedido> lineas)
     {
         Id = Guid.NewGuid();
         TokenCarrito = tokenCarrito;
+        UserId = userId;
         DireccionEnvio = direccionEnvio;
         Lineas = lineas.ToList();
         Estado = EstadoPedido.PendienteDePago;
@@ -23,6 +24,7 @@ public sealed class Pedido
     public long Secuencia { get; private set; }
     public string Numero => $"PED-{Secuencia:0000}";
     public string TokenCarrito { get; private set; } = string.Empty;
+    public string? UserId { get; private set; }
     public EstadoPedido Estado { get; private set; }
     public DireccionEnvio DireccionEnvio { get; private set; } = null!;
     public decimal Total { get; private set; }
@@ -35,6 +37,7 @@ public sealed class Pedido
 
     public static Pedido Crear(
         string tokenCarrito,
+        string? userId,
         DireccionEnvio direccionEnvio,
         IEnumerable<LineaPedido> lineas)
     {
@@ -52,7 +55,7 @@ public sealed class Pedido
             throw new ArgumentException("El pedido debe contener al menos un producto.", nameof(lineas));
         }
 
-        return new Pedido(tokenCarrito, direccionEnvio, lineasPedido);
+        return new Pedido(tokenCarrito, userId, direccionEnvio, lineasPedido);
     }
 
     public void RegistrarOrdenPaypal(

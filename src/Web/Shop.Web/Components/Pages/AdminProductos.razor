@@ -1,0 +1,195 @@
+@page "/admin/productos"
+@page "/admin/productos/editar/{Id:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Administrador")]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.EntityFrameworkCore
+@using Shop.Contracts.Catalog
+@inject IAdminCatalogService CatalogoAdmin
+
+<PageTitle>Productos</PageTitle>
+
+<h1>Productos</h1>
+<p><a href="/admin">Volver al panel</a></p>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert @(error ? "alert-danger" : "alert-success")">@mensaje</div>
+}
+
+<div class="row g-4">
+    <section class="col-lg-5">
+        <h2 class="h4">@(Id.HasValue ? "Editar producto" : "Nuevo producto")</h2>
+        <EditForm Model="modelo" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" />
+            <div class="mb-2">
+                <label class="form-label" for="nombreProducto">Nombre</label>
+                <InputText id="nombreProducto" class="form-control" @bind-Value="modelo.Name" />
+                <ValidationMessage For="@(() => modelo.Name)" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="slugProducto">Slug</label>
+                <InputText id="slugProducto" class="form-control" @bind-Value="modelo.Slug" />
+                <ValidationMessage For="@(() => modelo.Slug)" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="descripcionProducto">Descripción</label>
+                <InputTextArea id="descripcionProducto" class="form-control" @bind-Value="modelo.Description" />
+                <ValidationMessage For="@(() => modelo.Description)" />
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label" for="precioProducto">Precio HNL</label>
+                    <InputNumber id="precioProducto" class="form-control" @bind-Value="modelo.Price" />
+                    <ValidationMessage For="@(() => modelo.Price)" />
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label" for="stockProducto">Stock</label>
+                    <InputNumber id="stockProducto" class="form-control" @bind-Value="modelo.Stock" />
+                    <ValidationMessage For="@(() => modelo.Stock)" />
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="categoriaProducto">Categoría</label>
+                <InputSelect id="categoriaProducto" class="form-select" @bind-Value="modelo.CategoryId">
+                    <option value="@Guid.Empty">Selecciona una categoría</option>
+                    @foreach (var categoria in categorias.Where(x => x.IsActive))
+                    {
+                        <option value="@categoria.Id">@categoria.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => modelo.CategoryId)" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="imagenProducto">URL de imagen (opcional)</label>
+                <InputText id="imagenProducto" class="form-control" @bind-Value="modelo.ImageUrl" />
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar</button>
+            @if (Id.HasValue)
+            {
+                <a class="btn btn-link" href="/admin/productos">Cancelar</a>
+            }
+        </EditForm>
+    </section>
+    <section class="col-lg-7">
+        <h2 class="h4">Productos existentes</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Producto</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var producto in productos)
+                    {
+                        <tr>
+                            <td>@producto.Name<br /><small class="text-muted">@producto.CategoryName</small></td>
+                            <td>@producto.Price.ToString("C")</td>
+                            <td>@producto.Stock</td>
+                            <td>@(producto.IsActive ? "Activo" : "Inactivo")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" href="/admin/productos/editar/@producto.Id">Editar</a>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => Alternar(producto.Id)">
+                                    @(producto.IsActive ? "Desactivar" : "Activar")
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private List<AdminCategory> categorias = [];
+    private List<AdminProduct> productos = [];
+    private ProductForm modelo = new();
+    private string? mensaje;
+    private bool error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        categorias = (await CatalogoAdmin.GetCategoriesAsync()).ToList();
+        productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
+        modelo = new();
+        if (Id.HasValue)
+        {
+            var producto = await CatalogoAdmin.GetProductAsync(Id.Value);
+            if (producto is not null)
+            {
+                modelo = new()
+                {
+                    Name = producto.Name,
+                    Slug = producto.Slug,
+                    Description = producto.Description,
+                    Price = producto.Price,
+                    Stock = producto.Stock,
+                    ImageUrl = producto.ImageUrl,
+                    CategoryId = producto.CategoryId
+                };
+            }
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            var data = new SaveProductData(
+                modelo.Name, modelo.Slug, modelo.Description, modelo.Price,
+                modelo.Stock, modelo.ImageUrl, modelo.CategoryId);
+            if (Id.HasValue)
+            {
+                await CatalogoAdmin.UpdateProductAsync(Id.Value, data);
+                mensaje = "Producto actualizado.";
+            }
+            else
+            {
+                await CatalogoAdmin.CreateProductAsync(data);
+                mensaje = "Producto creado.";
+                modelo = new();
+            }
+            error = false;
+            productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
+        }
+        catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException or DbUpdateException)
+        {
+            error = true;
+            mensaje = "No se pudo guardar el producto. Comprueba los datos, el precio, el stock y el slug.";
+        }
+    }
+
+    private async Task Alternar(Guid id)
+    {
+        await CatalogoAdmin.ToggleProductAsync(id);
+        productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
+    }
+
+    private sealed class ProductForm
+    {
+        [Required(ErrorMessage = "El nombre es obligatorio.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "El slug es obligatorio.")]
+        public string Slug { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "La descripción es obligatoria.")]
+        public string Description { get; set; } = string.Empty;
+
+        [Range(0.01, 999999999, ErrorMessage = "El precio debe ser mayor que cero.")]
+        public decimal Price { get; set; }
+
+        [Range(0, int.MaxValue, ErrorMessage = "El stock no puede ser negativo.")]
+        public int Stock { get; set; }
+
+        public string? ImageUrl { get; set; }
+
+        [NotEmptyGuid(ErrorMessage = "Selecciona una categoría.")]
+        public Guid CategoryId { get; set; }
+    }
+
+    private sealed class NotEmptyGuidAttribute : ValidationAttribute
+    {
+        public override bool IsValid(object? value) => value is Guid id && id != Guid.Empty;
+    }
+}

@@ -100,10 +100,16 @@ namespace Shop.Modules.Orders.Infrastructure.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Secuencia")
                         .IsUnique();
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Pedidos", "orders");
                 });

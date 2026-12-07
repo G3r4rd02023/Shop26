@@ -1,0 +1,57 @@
+@page "/cuenta/pedidos"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Security.Claims
+@using Shop.Contracts.Orders
+@inject IOrderHistoryReader Historial
+@inject AuthenticationStateProvider EstadoAutenticacion
+
+<PageTitle>Mis pedidos</PageTitle>
+<h1>Mis pedidos</h1>
+<p><a href="/cuenta">Volver a mi cuenta</a></p>
+
+@if (pedidos is null)
+{
+    <p role="status">Cargando pedidos...</p>
+}
+else if (pedidos.Count == 0)
+{
+    <div class="alert alert-info">Todavía no tienes pedidos.</div>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Pedido</th><th>Fecha</th><th>Estado</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var pedido in pedidos)
+        {
+            <tr>
+                <td>@pedido.Number</td>
+                <td>@pedido.CreatedAtUtc.ToLocalTime().ToString("g")</td>
+                <td>@pedido.Status</td>
+                <td>@pedido.Total.ToString("C")</td>
+                <td>
+                    <a href="/cuenta/pedidos/@pedido.Number">Ver detalle</a>
+                    @if (pedido.Status == "PendienteDePago")
+                    {
+                        <a class="btn btn-sm btn-primary ms-2" href="/pedido/@pedido.Number">Pagar</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<OrderDetails>? pedidos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = (await EstadoAutenticacion.GetAuthenticationStateAsync())
+            .User.FindFirstValue(ClaimTypes.NameIdentifier);
+        pedidos = userId is null
+            ? []
+            : (await Historial.GetByUserIdAsync(userId)).ToList();
+    }
+}

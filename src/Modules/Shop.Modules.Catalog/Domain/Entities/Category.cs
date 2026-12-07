@@ -35,4 +35,22 @@ public sealed class Category
 
         return new Category(id ?? Guid.NewGuid(), name.Trim(), slug.Trim().ToLowerInvariant());
     }
+
+    public void Update(string name, string slug)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("El nombre de la categoría es obligatorio.", nameof(name));
+        }
+
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            throw new ArgumentException("El slug de la categoría es obligatorio.", nameof(slug));
+        }
+
+        Name = name.Trim();
+        Slug = slug.Trim().ToLowerInvariant();
+    }
+
+    public void ToggleActive() => IsActive = !IsActive;
 }

@@ -12,6 +12,7 @@ public sealed class PedidoTests
 
         Assert.Equal(EstadoPedido.PendienteDePago, pedido.Estado);
         Assert.Equal(20m, pedido.Total);
+        Assert.Equal("usuario-prueba", pedido.UserId);
     }
 
     [Fact]
@@ -71,6 +72,7 @@ public sealed class PedidoTests
     private static Pedido CrearPedido() =>
         Pedido.Crear(
             "token-prueba",
+            "usuario-prueba",
             DireccionEnvio.Crear(
                 "Ana Compradora",
                 "Calle Principal 123",

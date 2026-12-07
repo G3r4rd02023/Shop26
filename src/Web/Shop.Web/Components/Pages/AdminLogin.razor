@@ -1,0 +1,32 @@
+@page "/admin/login"
+@using Microsoft.AspNetCore.Components
+@inject NavigationManager Navegacion
+
+<PageTitle>Acceso administrativo</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <h1>Acceso administrativo</h1>
+        @if (Navegacion.Uri.Contains("error=1", StringComparison.Ordinal))
+        {
+            <div class="alert alert-danger">El correo o la contraseña no son válidos.</div>
+        }
+        <form method="post" action="/admin/auth/login">
+            <AntiforgeryToken />
+            <div class="mb-3">
+                <label class="form-label" for="email">Correo electrónico</label>
+                <input class="form-control" id="email" name="email" type="email" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Contraseña</label>
+                <input class="form-control" id="password" name="password" type="password" required />
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" id="remember" name="remember" type="checkbox" />
+                <label class="form-check-label" for="remember">Recordarme</label>
+            </div>
+            <button class="btn btn-primary" type="submit">Iniciar sesión</button>
+            <a class="btn btn-link" href="/tienda">Cancelar</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,15 @@
+@page "/admin"
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Administración</PageTitle>
+
+<h1>Panel de administración</h1>
+<p>Gestiona el catálogo de la tienda.</p>
+<div class="d-flex gap-2">
+    <a class="btn btn-primary" href="/admin/productos">Productos</a>
+    <a class="btn btn-outline-primary" href="/admin/categorias">Categorías</a>
+</div>
+<form class="mt-4" method="post" action="/admin/auth/logout">
+    <AntiforgeryToken />
+    <button class="btn btn-link px-0" type="submit">Cerrar sesión</button>
+</form>

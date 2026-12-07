@@ -14,12 +14,48 @@ using Shop.Contracts.Persistence;
 using Shop.Modules.Orders.Infrastructure;
 using Microsoft.AspNetCore.Localization;
 using System.Globalization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Antiforgery;
+using Shop.Web.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .RegisterPersistentService<CartTokenAccessor>(RenderMode.InteractiveServer);
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
+    .AddIdentityCookies();
+builder.Services.AddDbContextFactory<ApplicationIdentityDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("ShopDatabase")));
+builder.Services.AddIdentityCore<IdentityUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireDigit = false;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationIdentityDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/admin/login";
+    options.AccessDeniedPath = "/admin/acceso-denegado";
+    options.Cookie.Name = "shop_admin";
+    options.Events.OnRedirectToLogin = context =>
+    {
+        var loginPath = context.Request.Path.StartsWithSegments("/cuenta")
+            ? "/cuenta/login"
+            : "/admin/login";
+        var returnUrl = context.Request.PathBase + context.Request.Path + context.Request.QueryString;
+        context.Response.Redirect($"{loginPath}?ReturnUrl={Uri.EscapeDataString(returnUrl)}");
+        return Task.CompletedTask;
+    };
+});
 builder.Services.AddScoped<CartTokenAccessor>();
 builder.Services.AddScoped<CartState>();
 builder.Services.AddScoped<ISharedDatabaseTransactionFactory, SqlSharedDatabaseTransactionFactory>();
@@ -50,6 +86,12 @@ if (app.Environment.IsDevelopment())
     var ordersFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<OrdersDbContext>>();
     await using var ordersDbContext = await ordersFactory.CreateDbContextAsync();
     await ordersDbContext.Database.MigrateAsync();
+
+    var identityFactory = scope.ServiceProvider
+        .GetRequiredService<IDbContextFactory<ApplicationIdentityDbContext>>();
+    await using var identityDbContext = await identityFactory.CreateDbContextAsync();
+    await identityDbContext.Database.MigrateAsync();
+    await IdentitySeed.SeedAdministratorAsync(scope.ServiceProvider);
 }
 
 // Configure the HTTP request pipeline.
@@ -69,7 +111,86 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 app.UseHttpsRedirection();
 app.UseMiddleware<CartTokenMiddleware>();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
+
+app.MapPost("/admin/auth/login", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    SignInManager<IdentityUser> signInManager) =>
+{
+    await antiforgery.ValidateRequestAsync(context);
+    var form = await context.Request.ReadFormAsync();
+    var email = form["email"].ToString();
+    var password = form["password"].ToString();
+    var remember = form["remember"].Count > 0;
+    var result = await signInManager.PasswordSignInAsync(
+        email,
+        password,
+        remember,
+        lockoutOnFailure: false);
+    return result.Succeeded
+        ? Results.Redirect("/admin")
+        : Results.Redirect("/admin/login?error=1");
+});
+
+app.MapPost("/admin/auth/logout", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    SignInManager<IdentityUser> signInManager) =>
+{
+    await antiforgery.ValidateRequestAsync(context);
+    await signInManager.SignOutAsync();
+    return Results.Redirect("/tienda");
+});
+
+app.MapPost("/cuenta/auth/login", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    SignInManager<IdentityUser> signInManager) =>
+{
+    await antiforgery.ValidateRequestAsync(context);
+    var form = await context.Request.ReadFormAsync();
+    var result = await signInManager.PasswordSignInAsync(
+        form["email"].ToString(),
+        form["password"].ToString(),
+        form["remember"].Count > 0,
+        lockoutOnFailure: false);
+    return result.Succeeded
+        ? Results.Redirect("/cuenta")
+        : Results.Redirect("/cuenta/login?error=1");
+});
+
+app.MapPost("/cuenta/auth/register", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    UserManager<IdentityUser> userManager,
+    SignInManager<IdentityUser> signInManager) =>
+{
+    await antiforgery.ValidateRequestAsync(context);
+    var form = await context.Request.ReadFormAsync();
+    var email = form["email"].ToString().Trim();
+    var user = new IdentityUser { UserName = email, Email = email };
+    var result = await userManager.CreateAsync(user, form["password"].ToString());
+    if (!result.Succeeded)
+    {
+        return Results.Redirect("/cuenta/registro?error=1");
+    }
+
+    await signInManager.SignInAsync(user, isPersistent: false);
+    return Results.Redirect("/cuenta");
+});
+
+app.MapPost("/cuenta/auth/logout", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    SignInManager<IdentityUser> signInManager) =>
+{
+    await antiforgery.ValidateRequestAsync(context);
+    await signInManager.SignOutAsync();
+    return Results.Redirect("/tienda");
+});
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

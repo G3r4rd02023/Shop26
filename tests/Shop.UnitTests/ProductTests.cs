@@ -53,4 +53,34 @@ public sealed class ProductTests
 
         Assert.Equal("stock", exception.ParamName);
     }
+
+    [Fact]
+    public void Actualizar_producto_normaliza_datos_y_permite_cambiar_estado()
+    {
+        var product = Product.Create(
+            "Producto",
+            "producto",
+            "Descripción",
+            10,
+            2,
+            null,
+            Guid.NewGuid());
+
+        product.Update(
+            " Producto actualizado ",
+            "PRODUCTO-ACTUALIZADO",
+            "Nueva descripción",
+            12.345m,
+            8,
+            " https://example.com/imagen.jpg ",
+            product.CategoryId);
+        product.ToggleActive();
+
+        Assert.Equal("Producto actualizado", product.Name);
+        Assert.Equal("producto-actualizado", product.Slug);
+        Assert.Equal(12.34m, product.Price);
+        Assert.Equal(8, product.Stock);
+        Assert.Equal("https://example.com/imagen.jpg", product.ImageUrl);
+        Assert.False(product.IsActive);
+    }
 }

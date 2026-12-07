@@ -1,0 +1,51 @@
+@page "/cuenta/pedidos/{Numero}"
+@attribute [Authorize]
+@using System.Security.Claims
+@using Shop.Contracts.Orders
+@inject IOrderHistoryReader Historial
+@inject AuthenticationStateProvider EstadoAutenticacion
+
+<PageTitle>Detalle del pedido</PageTitle>
+<p><a href="/cuenta/pedidos">Volver a mis pedidos</a></p>
+@if (pedido is null)
+{
+    <div class="alert alert-warning">No encontramos ese pedido.</div>
+}
+else
+{
+    <h1>Pedido @pedido.Number</h1>
+    <p>Estado: <strong>@pedido.Status</strong></p>
+    @if (pedido.Status == "PendienteDePago")
+    {
+        <a class="btn btn-primary mb-3" href="/pedido/@pedido.Number">Pagar con PayPal</a>
+    }
+    <ul class="list-group mb-3">
+        @foreach (var linea in pedido.Lines)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@linea.ProductName × @linea.Quantity</span>
+                <span>@linea.Total.ToString("C")</span>
+            </li>
+        }
+        <li class="list-group-item d-flex justify-content-between">
+            <strong>Total</strong><strong>@pedido.Total.ToString("C")</strong>
+        </li>
+    </ul>
+    <h2 class="h5">Envío</h2>
+    <p>@pedido.ShippingAddress.Name<br />@pedido.ShippingAddress.AddressLine1<br />@pedido.ShippingAddress.City, @pedido.ShippingAddress.Country</p>
+}
+
+@code {
+    [Parameter] public string Numero { get; set; } = string.Empty;
+    private OrderDetails? pedido;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var userId = (await EstadoAutenticacion.GetAuthenticationStateAsync())
+            .User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is not null)
+        {
+            pedido = await Historial.GetByUserIdAndNumberAsync(userId, Numero);
+        }
+    }
+}
