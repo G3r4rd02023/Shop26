@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Contracts\Shop.Contracts\Shop.Contracts.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Shop.BuildingBlocks\Shop.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop.Modules.Catalog\Shop.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop.Modules.Cart\Shop.Modules.Cart.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop.Modules.Checkout\Shop.Modules.Checkout.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop.Modules.Payments\Shop.Modules.Payments.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop.Modules.Orders\Shop.Modules.Orders.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>3a6fcc9e-0dba-44d1-94cc-897fd4ec1bfe</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

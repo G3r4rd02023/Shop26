@@ -1,0 +1,71 @@
+﻿@implements IDisposable
+@rendermode InteractiveServer
+@using Shop.Modules.Cart.Application
+@using Shop.Web.Infrastructure
+@inject CartService Carrito
+@inject CartTokenAccessor CartToken
+@inject CartState CartState
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+            <a class="navbar-brand" href="">TiendaModular</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="tienda">
+                <span class="bi bi-bag-fill" aria-hidden="true"></span> Tienda
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="carrito">
+                <span class="bi bi-cart-fill" aria-hidden="true"></span> Carrito
+                @if (itemCount > 0)
+                {
+                    <span class="badge bg-primary ms-1">@itemCount</span>
+                }
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private int itemCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CartState.Changed += OnCartChanged;
+        await LoadCountAsync();
+    }
+
+    private async Task LoadCountAsync()
+    {
+        if (CartToken.Token is null)
+        {
+            itemCount = 0;
+            return;
+        }
+
+        var cart = await Carrito.GetViewAsync(CartToken.Token);
+        itemCount = cart.ItemCount;
+    }
+
+    private Task OnCartChanged() =>
+        InvokeAsync(async () =>
+        {
+            await LoadCountAsync();
+            StateHasChanged();
+        });
+
+    public void Dispose() => CartState.Changed -= OnCartChanged;
+}

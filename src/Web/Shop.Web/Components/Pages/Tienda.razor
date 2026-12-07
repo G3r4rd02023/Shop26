@@ -1,0 +1,151 @@
+@page "/tienda"
+@rendermode InteractiveServer
+@using Shop.Modules.Catalog.Application
+@using Shop.Modules.Cart.Application
+@using Shop.Web.Infrastructure
+@inject CatalogoService Catalogo
+@inject CartService Carrito
+@inject CartTokenAccessor CartToken
+@inject CartState CartState
+
+<PageTitle>Tienda</PageTitle>
+
+<h1>Catálogo</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label class="form-label" for="busqueda">Buscar productos</label>
+        <input id="busqueda" class="form-control" @bind="search" @bind:event="oninput"
+               @onkeydown="OnSearchKeyDown" placeholder="Ej. auriculares" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="categoria">Categoría</label>
+        <select id="categoria" class="form-select" @bind="selectedCategory">
+            <option value="">Todas las categorías</option>
+            @foreach (var category in categories)
+            {
+                <option value="@category.Id">@category.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-primary w-100" @onclick="Search">Buscar</button>
+    </div>
+</div>
+
+@if (catalogPage is null)
+{
+    <p role="status">Cargando catálogo...</p>
+}
+else if (catalogPage.Products.Count == 0)
+{
+    <div class="alert alert-info">No encontramos productos con esos criterios.</div>
+}
+else
+{
+    <p class="text-muted">@catalogPage.TotalItems producto(s) encontrado(s).</p>
+    <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var product in catalogPage.Products)
+        {
+            <div class="col">
+                <article class="card h-100 shadow-sm">
+                    <img class="card-img-top" src="@product.ImageUrl" alt="@product.Name" />
+                    <div class="card-body d-flex flex-column">
+                        <small class="text-muted">@product.CategoryName</small>
+                        <h2 class="h5 card-title">@product.Name</h2>
+                        <p class="card-text text-muted flex-grow-1">@product.Description</p>
+                        <strong class="fs-5 mb-3">@product.Price.ToString("C")</strong>
+                        <button class="btn btn-primary mb-2" disabled="@(product.Stock == 0)"
+                                @onclick="() => AddToCart(product.Id)">
+                            @(product.Stock == 0 ? "Sin existencias" : "Añadir al carrito")
+                        </button>
+                        <a class="btn btn-outline-primary" href="/tienda/@product.Slug">Ver producto</a>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+
+    @if (catalogPage.TotalPages > 1)
+    {
+        <nav class="mt-4" aria-label="Paginación del catálogo">
+            <button class="btn btn-outline-secondary me-2" disabled="@(!catalogPage.HasPreviousPage)"
+                    @onclick="PreviousPage">Anterior</button>
+            <span>Página @catalogPage.Page de @catalogPage.TotalPages</span>
+            <button class="btn btn-outline-secondary ms-2" disabled="@(!catalogPage.HasNextPage)"
+                    @onclick="NextPage">Siguiente</button>
+        </nav>
+    }
+}
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="alert @(messageIsError ? "alert-danger" : "alert-success")" role="alert">@message</div>
+}
+
+@code {
+    private string? search;
+    private Guid? selectedCategory;
+    private IReadOnlyList<CatalogCategory> categories = [];
+    private CatalogPage? catalogPage;
+    private int page = 1;
+    private string? message;
+    private bool messageIsError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Catalogo.GetCategoriesAsync();
+        await Search();
+    }
+
+    private async Task Search()
+    {
+        page = 1;
+        catalogPage = await Catalogo.SearchAsync(search, selectedCategory, page);
+    }
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            await Search();
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        if (catalogPage?.HasPreviousPage == true)
+        {
+            page--;
+            catalogPage = await Catalogo.SearchAsync(search, selectedCategory, page);
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (catalogPage?.HasNextPage == true)
+        {
+            page++;
+            catalogPage = await Catalogo.SearchAsync(search, selectedCategory, page);
+        }
+    }
+
+    private async Task AddToCart(Guid productId)
+    {
+        message = null;
+        if (CartToken.Token is null)
+        {
+            message = "No se pudo identificar tu carrito. Recarga la página e inténtalo de nuevo.";
+            messageIsError = true;
+            return;
+        }
+
+        var result = await Carrito.AddAsync(CartToken.Token, productId, 1);
+        messageIsError = result.IsFailure;
+        message = result.IsSuccess ? "Producto añadido al carrito." : result.Error;
+        if (result.IsSuccess)
+        {
+            await CartState.NotifyChangedAsync();
+        }
+    }
+}

@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Shop.BuildingBlocks/Shop.BuildingBlocks.csproj" />
+  </Folder>
+  <Folder Name="/src/Contracts/">
+    <Project Path="src/Contracts/Shop.Contracts/Shop.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Shop.Modules.Cart/Shop.Modules.Cart.csproj" />
+    <Project Path="src/Modules/Shop.Modules.Catalog/Shop.Modules.Catalog.csproj" />
+    <Project Path="src/Modules/Shop.Modules.Checkout/Shop.Modules.Checkout.csproj" />
+    <Project Path="src/Modules/Shop.Modules.Orders/Shop.Modules.Orders.csproj" />
+    <Project Path="src/Modules/Shop.Modules.Payments/Shop.Modules.Payments.csproj" />
+  </Folder>
+  <Folder Name="/src/Web/">
+    <Project Path="src/Web/Shop.Web/Shop.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shop.IntegrationTests/Shop.IntegrationTests.csproj" />
+    <Project Path="tests/Shop.UnitTests/Shop.UnitTests.csproj" />
+  </Folder>
+</Solution>

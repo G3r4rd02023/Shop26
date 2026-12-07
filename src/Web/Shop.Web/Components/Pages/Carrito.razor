@@ -1,0 +1,157 @@
+@page "/carrito"
+@rendermode InteractiveServer
+@using Shop.Modules.Cart.Application
+@using Shop.Web.Infrastructure
+@inject CartService CartService
+@inject CartTokenAccessor CartToken
+@inject CartState CartState
+
+<PageTitle>Carrito</PageTitle>
+
+<h1>Tu carrito</h1>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="alert @(messageIsError ? "alert-danger" : "alert-success")" role="alert">@message</div>
+}
+
+@if (cart is null)
+{
+    <p role="status">Cargando carrito...</p>
+}
+else if (cart.Lines.Count == 0)
+{
+    <div class="alert alert-info">Tu carrito está vacío.</div>
+    <a class="btn btn-primary" href="/tienda">Explorar productos</a>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th style="width: 180px">Cantidad</th>
+                    <th>Total</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in cart.Lines)
+                {
+                    <tr>
+                        <td>@line.ProductName</td>
+                        <td>@line.UnitPrice.ToString("C")</td>
+                        <td>
+                            <div class="input-group">
+                                <button class="btn btn-outline-secondary" @onclick="() => ChangeQuantity(line, line.Quantity - 1)"
+                                        disabled="@(line.Quantity <= 1)">−</button>
+                                <input class="form-control text-center" type="number" min="1" max="99"
+                                       value="@line.Quantity" @onchange="args => QuantityChanged(line, args)" />
+                                <button class="btn btn-outline-secondary" @onclick="() => ChangeQuantity(line, line.Quantity + 1)"
+                                        disabled="@(line.Quantity >= 99)">+</button>
+                            </div>
+                        </td>
+                        <td>@line.Total.ToString("C")</td>
+                        <td>
+                            <button class="btn btn-outline-danger" @onclick="() => Remove(line.Id)">Eliminar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <button class="btn btn-outline-danger" @onclick="Clear">Vaciar carrito</button>
+        <div class="text-end">
+            <p class="mb-2">Total: <strong class="fs-4">@cart.Total.ToString("C")</strong></p>
+            <a class="btn btn-primary" href="/checkout">Continuar al checkout</a>
+        </div>
+    </div>
+}
+
+@code {
+    private CartView? cart;
+    private string? message;
+    private bool messageIsError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (CartToken.Token is not null)
+        {
+            cart = await CartService.GetViewAsync(CartToken.Token);
+        }
+    }
+
+    private async Task ChangeQuantity(CartLineView line, int quantity)
+    {
+        await UpdateQuantity(line.Id, quantity);
+    }
+
+    private async Task QuantityChanged(CartLineView line, ChangeEventArgs args)
+    {
+        if (!int.TryParse(args.Value?.ToString(), out var quantity))
+        {
+            ShowError("Introduce una cantidad válida.");
+            return;
+        }
+
+        await UpdateQuantity(line.Id, quantity);
+    }
+
+    private async Task UpdateQuantity(Guid lineId, int quantity)
+    {
+        if (CartToken.Token is null)
+        {
+            ShowError("No se pudo identificar tu carrito.");
+            return;
+        }
+
+        var result = await CartService.UpdateQuantityAsync(CartToken.Token, lineId, quantity);
+        if (result.IsFailure)
+        {
+            ShowError(result.Error ?? "No se pudo actualizar la cantidad.");
+            return;
+        }
+
+        cart = result.Value;
+        message = null;
+        await CartState.NotifyChangedAsync();
+    }
+
+    private async Task Remove(Guid lineId)
+    {
+        if (CartToken.Token is null)
+        {
+            ShowError("No se pudo identificar tu carrito.");
+            return;
+        }
+
+        var result = await CartService.RemoveAsync(CartToken.Token, lineId);
+        if (result.IsFailure)
+        {
+            ShowError(result.Error ?? "No se pudo eliminar la línea.");
+            return;
+        }
+
+        cart = result.Value;
+        await CartState.NotifyChangedAsync();
+    }
+
+    private async Task Clear()
+    {
+        if (CartToken.Token is not null)
+        {
+            cart = await CartService.ClearAsync(CartToken.Token);
+            await CartState.NotifyChangedAsync();
+        }
+    }
+
+    private void ShowError(string text)
+    {
+        message = text;
+        messageIsError = true;
+    }
+}

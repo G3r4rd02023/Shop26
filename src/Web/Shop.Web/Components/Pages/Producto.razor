@@ -1,0 +1,84 @@
+@page "/tienda/{Slug}"
+@rendermode InteractiveServer
+@using Shop.Modules.Catalog.Application
+@using Shop.Modules.Cart.Application
+@using Shop.Web.Infrastructure
+@inject CatalogoService Catalogo
+@inject NavigationManager Navigation
+@inject CartService Carrito
+@inject CartTokenAccessor CartToken
+@inject CartState CartState
+
+<PageTitle>@(product?.Name ?? "Producto")</PageTitle>
+
+@if (product is null)
+{
+    <div class="alert alert-warning">
+        El producto solicitado no existe o ya no está disponible.
+    </div>
+    <a class="btn btn-primary" href="/tienda">Volver a la tienda</a>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-md-6">
+            <img class="img-fluid rounded shadow-sm" src="@product.ImageUrl" alt="@product.Name" />
+        </div>
+        <div class="col-md-6">
+            <small class="text-muted">@product.CategoryName</small>
+            <h1>@product.Name</h1>
+            <p class="lead">@product.Description</p>
+            <p class="display-6">@product.Price.ToString("C")</p>
+
+            @if (product.Stock == 0)
+            {
+                <div class="alert alert-warning">Sin existencias</div>
+                <button class="btn btn-secondary" disabled>Añadir al carrito</button>
+            }
+            else
+            {
+                <p class="text-success">Disponible</p>
+                <button class="btn btn-primary" @onclick="AddToCart">Añadir al carrito</button>
+                @if (!string.IsNullOrWhiteSpace(message))
+                {
+                    <div class="alert @(messageIsError ? "alert-danger" : "alert-success") mt-3">@message</div>
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    private CatalogProduct? product;
+    private string? message;
+    private bool messageIsError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        product = await Catalogo.GetBySlugAsync(Slug);
+        if (product is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task AddToCart()
+    {
+        if (product is null || CartToken.Token is null)
+        {
+            message = "No se pudo identificar tu carrito. Recarga la página e inténtalo de nuevo.";
+            return;
+        }
+
+        var result = await Carrito.AddAsync(CartToken.Token, product.Id, 1);
+        messageIsError = result.IsFailure;
+        message = result.IsSuccess ? "Producto añadido al carrito." : result.Error;
+        if (result.IsSuccess)
+        {
+            await CartState.NotifyChangedAsync();
+        }
+    }
+}

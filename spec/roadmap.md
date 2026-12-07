@@ -1,0 +1,35 @@
+# Roadmap del Proyecto
+
+## Fase 0 — Fundaciones
+- [x] feature_001_estructura_solucion — esqueleto del monolito modular, contratos y arranque de Blazor
+- [ ] Infraestructura de pruebas (xUnit + Testcontainers) y CI básico
+
+## Fase 1 — MVP (Catálogo + Carrito + Checkout)
+- [x] feature_002_modulo_catalogo — productos, categorías, listado y detalle
+- [x] feature_003_modulo_carrito — carrito persistente por sesión/usuario
+- [x] feature_004_checkout_y_pedidos — checkout con datos de envío y creación de pedido
+- [x] feature_005_pagos_paypal — integración PayPal Checkout Orders (sandbox)
+
+## Fase 2 — Iteración
+- [ ] feature_006_panel_administracion — gestión de productos y categorías (Identity)
+- [ ] feature_007_usuarios_y_historial — registro/login e historial de pedidos
+- [ ] feature_008_notificaciones — emails de confirmación de pedido
+- [ ] feature_009_imagenes_cloudinary — subida/gestión de imágenes en Cloudinary (requiere feature_006)
+
+## Fase 3 — Producción
+- [ ] Contenedores Docker y despliegue
+- [ ] PayPal en modo live
+- [ ] Observabilidad (logs estructurados, health checks)
+
+## Estado de features
+| Feature | Estado | Notas |
+|---|---|---|
+| feature_001_estructura_solucion | Completada | Solución, módulos, contratos, DI, EF base y Blazor funcionando |
+| feature_002_modulo_catalogo | Completada | Catálogo, filtros, paginación, detalle, seed, migración y pruebas |
+| feature_003_modulo_carrito | Completada | Cookie HttpOnly, persistencia, snapshot de precios, validación de stock, UI, `IDbContextFactory` y token persistido al circuito |
+| feature_004_checkout_y_pedidos | Completada | Checkout validado; pedido PED secuencial, protegido por cookie; stock/carrito/pedido en transacción compartida |
+| feature_005_pagos_paypal | Completada | Sandbox E2E validado (PED-0003, US$2.26 @ 26.50); tasa congelada por pedido; rechazo permite reintentar |
+| feature_006_panel_administracion | Pendiente | Fase 2 |
+| feature_007_usuarios_y_historial | Pendiente | Fase 2 |
+| feature_008_notificaciones | Pendiente | Fase 2 |
+| feature_009_imagenes_cloudinary | Pendiente | Fase 2; requiere panel admin (006) |

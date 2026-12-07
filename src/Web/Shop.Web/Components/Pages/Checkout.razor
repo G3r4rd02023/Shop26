@@ -1,0 +1,183 @@
+@page "/checkout"
+@rendermode InteractiveServer
+@using Shop.Modules.Checkout.Application
+@using Shop.Web.Infrastructure
+@inject CheckoutService ServicioCheckout
+@inject CartTokenAccessor TokenCarrito
+@inject NavigationManager Navegacion
+
+<PageTitle>Finalizar compra</PageTitle>
+
+<h1>Finalizar compra</h1>
+
+@if (cargando)
+{
+    <p role="status">Revisando tu carrito...</p>
+}
+else if (resumen is null)
+{
+    <div class="alert alert-warning" role="alert">@mensaje</div>
+    <a class="btn btn-outline-primary" href="/carrito">Volver al carrito</a>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(mensaje))
+    {
+        <div class="alert alert-danger" role="alert">@mensaje</div>
+    }
+
+    @if (resumen.Warnings.Count > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            <h2 class="h5">Revisa estos cambios antes de continuar</h2>
+            <ul class="mb-0">
+                @foreach (var aviso in resumen.Warnings)
+                {
+                    <li>@aviso</li>
+                }
+            </ul>
+            <a class="btn btn-sm btn-outline-dark mt-3" href="/carrito">Volver al carrito</a>
+        </div>
+    }
+
+    <div class="row g-4">
+        <section class="col-lg-7" aria-labelledby="titulo-envio">
+            <h2 id="titulo-envio" class="h4">Datos de envío</h2>
+            <EditForm Model="direccion" OnValidSubmit="Confirmar">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger" />
+
+                <div class="mb-3">
+                    <label class="form-label" for="nombre">Nombre completo</label>
+                    <InputText id="nombre" class="form-control" @bind-Value="direccion.Name" />
+                    <ValidationMessage For="@(() => direccion.Name)" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="direccion1">Dirección</label>
+                    <InputText id="direccion1" class="form-control" @bind-Value="direccion.AddressLine1" />
+                    <ValidationMessage For="@(() => direccion.AddressLine1)" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="direccion2">Apartamento, suite, etc. (opcional)</label>
+                    <InputText id="direccion2" class="form-control" @bind-Value="direccion.AddressLine2" />
+                    <ValidationMessage For="@(() => direccion.AddressLine2)" />
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="ciudad">Ciudad</label>
+                        <InputText id="ciudad" class="form-control" @bind-Value="direccion.City" />
+                        <ValidationMessage For="@(() => direccion.City)" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="codigo-postal">Código postal</label>
+                        <InputText id="codigo-postal" class="form-control" @bind-Value="direccion.PostalCode" />
+                        <ValidationMessage For="@(() => direccion.PostalCode)" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="pais">País</label>
+                        <InputText id="pais" class="form-control" @bind-Value="direccion.Country" />
+                        <ValidationMessage For="@(() => direccion.Country)" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="telefono">Teléfono</label>
+                        <InputText id="telefono" class="form-control" @bind-Value="direccion.Phone" />
+                        <ValidationMessage For="@(() => direccion.Phone)" />
+                    </div>
+                </div>
+
+                <button class="btn btn-primary mt-2"
+                        type="submit"
+                        disabled="@(!resumen.CanConfirm || enviando)">
+                    @(enviando ? "Creando pedido..." : "Crear pedido pendiente de pago")
+                </button>
+                <a class="btn btn-link mt-2" href="/carrito">Volver al carrito</a>
+            </EditForm>
+        </section>
+
+        <aside class="col-lg-5" aria-labelledby="titulo-resumen">
+            <h2 id="titulo-resumen" class="h4">Resumen del pedido</h2>
+            <ul class="list-group mb-3">
+                @foreach (var linea in resumen.Lines)
+                {
+                    <li class="list-group-item d-flex justify-content-between gap-3">
+                        <span>
+                            @linea.ProductName <span class="text-muted">× @linea.Quantity</span>
+                            @if (linea.CurrentUnitPrice.HasValue && linea.CurrentUnitPrice != linea.CartUnitPrice)
+                            {
+                                <span class="d-block small text-muted">
+                                    Precio anterior: @linea.CartUnitPrice.ToString("C")
+                                </span>
+                            }
+                        </span>
+                        <strong>@linea.LineTotal.ToString("C")</strong>
+                    </li>
+                }
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Total</span>
+                    <strong>@resumen.Total.ToString("C")</strong>
+                </li>
+            </ul>
+            <p class="small text-muted">
+                El pedido quedará pendiente de pago. La opción de pago se integrará en el siguiente paso.
+            </p>
+        </aside>
+    </div>
+}
+
+@code {
+    private readonly ShippingAddressForm direccion = new();
+    private CheckoutSummary? resumen;
+    private string? mensaje;
+    private bool cargando = true;
+    private bool enviando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (TokenCarrito.Token is null)
+        {
+            mensaje = "No se pudo identificar tu carrito. Vuelve a cargar la página.";
+            cargando = false;
+            return;
+        }
+
+        var result = await ServicioCheckout.IniciarAsync(TokenCarrito.Token);
+        if (result.IsFailure)
+        {
+            mensaje = result.Error;
+        }
+        else
+        {
+            resumen = result.Value;
+        }
+
+        cargando = false;
+    }
+
+    private async Task Confirmar()
+    {
+        if (TokenCarrito.Token is null || resumen?.CanConfirm != true || enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+        mensaje = null;
+        var result = await ServicioCheckout.ConfirmarAsync(TokenCarrito.Token, direccion);
+        if (result.IsFailure)
+        {
+            mensaje = result.Error;
+            var refreshed = await ServicioCheckout.IniciarAsync(TokenCarrito.Token);
+            resumen = refreshed.IsSuccess ? refreshed.Value : null;
+            enviando = false;
+            return;
+        }
+
+        await CartState.NotifyChangedAsync();
+        Navegacion.NavigateTo($"/pedido/{Uri.EscapeDataString(result.Value!.Number)}");
+    }
+
+    [Inject]
+    private CartState CartState { get; set; } = null!;
+}
