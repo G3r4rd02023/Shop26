@@ -60,4 +60,9 @@ public sealed class ShippingAddressForm
     [StringLength(40, ErrorMessage = "El teléfono no puede superar los 40 caracteres.")]
     [Display(Name = "Teléfono")]
     public string Phone { get; set; } = string.Empty;
+
+    [EmailAddress(ErrorMessage = "Introduce un correo electrónico válido.")]
+    [StringLength(256, ErrorMessage = "El correo no puede superar los 256 caracteres.")]
+    [Display(Name = "Correo electrónico")]
+    public string? Email { get; set; }
 }

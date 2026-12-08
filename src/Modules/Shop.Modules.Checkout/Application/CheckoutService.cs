@@ -167,7 +167,8 @@ public sealed class CheckoutService(
                     address.City,
                     address.PostalCode,
                     address.Country,
-                    address.Phone),
+                    address.Phone,
+                    address.Email),
                 orderLines),
             cancellationToken);
 
@@ -365,10 +366,37 @@ public sealed class CheckoutService(
                 pedido.Number,
                 capture.CaptureId,
                 capture.Amount,
-                DateTime.UtcNow),
+                DateTime.UtcNow,
+                pedido.ShippingAddress.Name,
+                pedido.ShippingAddress.Email,
+                pedido.CreatedAtUtc,
+                pedido.Status,
+                pedido.Total,
+                pedido.Lines
+                    .Select(linea => new OrderPaidLine(
+                        linea.ProductName,
+                        linea.Quantity,
+                        linea.UnitPrice,
+                        linea.Total))
+                    .ToList(),
+                ConstruirDireccionEnvio(pedido.ShippingAddress)),
             cancellationToken);
 
         return PaymentUiResult.Paid(capture.CaptureId, capture.Amount);
+    }
+
+    private static string ConstruirDireccionEnvio(OrderAddressData direccion)
+    {
+        var lineas = new List<string> { direccion.Name, direccion.AddressLine1 };
+        if (!string.IsNullOrWhiteSpace(direccion.AddressLine2))
+        {
+            lineas.Add(direccion.AddressLine2);
+        }
+
+        lineas.Add($"{direccion.City}, {direccion.PostalCode}");
+        lineas.Add(direccion.Country);
+        lineas.Add($"Teléfono: {direccion.Phone}");
+        return string.Join(Environment.NewLine, lineas);
     }
 
     private static bool SameCart(

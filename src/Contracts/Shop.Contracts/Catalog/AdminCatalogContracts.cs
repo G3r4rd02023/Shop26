@@ -12,7 +12,8 @@ public sealed record AdminProduct(
     string? ImageUrl,
     Guid CategoryId,
     string CategoryName,
-    bool IsActive);
+    bool IsActive,
+    string? ImagePublicId);
 
 public sealed record SaveCategoryData(string Name, string Slug);
 
@@ -37,4 +38,9 @@ public interface IAdminCatalogService
     Task<AdminProduct> CreateProductAsync(SaveProductData data, CancellationToken cancellationToken = default);
     Task<bool> UpdateProductAsync(Guid id, SaveProductData data, CancellationToken cancellationToken = default);
     Task<bool> ToggleProductAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<bool> UpdateProductImageAsync(
+        Guid id,
+        string? imageUrl,
+        string? imagePublicId,
+        CancellationToken cancellationToken = default);
 }

@@ -5,7 +5,9 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.EntityFrameworkCore
 @using Shop.Contracts.Catalog
+@using Microsoft.AspNetCore.Components.Forms
 @inject IAdminCatalogService CatalogoAdmin
+@inject IImageStorage AlmacenImagenes
 
 <PageTitle>Productos</PageTitle>
 
@@ -65,6 +67,24 @@
                 <label class="form-label" for="imagenProducto">URL de imagen (opcional)</label>
                 <InputText id="imagenProducto" class="form-control" @bind-Value="modelo.ImageUrl" />
             </div>
+            @if (AlmacenImagenes.IsConfigured)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="archivoImagen">Subir imagen a Cloudinary</label>
+                    <InputFile id="archivoImagen" OnChange="SubirImagen" accept="image/jpeg,image/png,image/webp" />
+                    <div class="form-text">JPG, PNG o WebP; máximo 5 MB.</div>
+                    @if (subiendoImagen)
+                    {
+                        <div class="form-text">Subiendo imagen...</div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary small">
+                    Cloudinary no está configurado. Puedes continuar usando una URL externa.
+                </div>
+            }
             <button class="btn btn-primary" type="submit">Guardar</button>
             @if (Id.HasValue)
             {
@@ -106,6 +126,7 @@
     private ProductForm modelo = new();
     private string? mensaje;
     private bool error;
+    private bool subiendoImagen;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -125,6 +146,7 @@
                     Price = producto.Price,
                     Stock = producto.Stock,
                     ImageUrl = producto.ImageUrl,
+                    ImagePublicId = producto.ImagePublicId,
                     CategoryId = producto.CategoryId
                 };
             }
@@ -165,6 +187,66 @@
         productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
     }
 
+    private async Task SubirImagen(InputFileChangeEventArgs args)
+    {
+        if (!Id.HasValue || args.FileCount == 0)
+        {
+            mensaje = "Guarda primero el producto para poder subir una imagen.";
+            error = true;
+            return;
+        }
+
+        var archivo = args.File;
+        var tiposPermitidos = new[] { "image/jpeg", "image/png", "image/webp" };
+        if (!tiposPermitidos.Contains(archivo.ContentType, StringComparer.OrdinalIgnoreCase))
+        {
+            mensaje = "El archivo debe ser JPG, PNG o WebP.";
+            error = true;
+            return;
+        }
+
+        if (archivo.Size > 5 * 1024 * 1024)
+        {
+            mensaje = "La imagen no puede superar los 5 MB.";
+            error = true;
+            return;
+        }
+
+        subiendoImagen = true;
+        mensaje = null;
+        try
+        {
+            await using var contenido = archivo.OpenReadStream(5 * 1024 * 1024);
+            var subida = await AlmacenImagenes.UploadAsync(contenido, archivo.Name);
+            var anterior = modelo.ImagePublicId;
+            await CatalogoAdmin.UpdateProductImageAsync(
+                Id.Value,
+                subida.Url,
+                subida.PublicId);
+
+            if (!string.IsNullOrWhiteSpace(anterior) &&
+                !string.Equals(anterior, subida.PublicId, StringComparison.Ordinal))
+            {
+                await AlmacenImagenes.DeleteAsync(anterior);
+            }
+
+            modelo.ImageUrl = subida.Url;
+            modelo.ImagePublicId = subida.PublicId;
+            productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
+            error = false;
+            mensaje = "Imagen subida correctamente.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        {
+            error = true;
+            mensaje = ex.Message;
+        }
+        finally
+        {
+            subiendoImagen = false;
+        }
+    }
+
     private sealed class ProductForm
     {
         [Required(ErrorMessage = "El nombre es obligatorio.")]
@@ -183,6 +265,7 @@
         public int Stock { get; set; }
 
         public string? ImageUrl { get; set; }
+        public string? ImagePublicId { get; set; }
 
         [NotEmptyGuid(ErrorMessage = "Selecciona una categoría.")]
         public Guid CategoryId { get; set; }

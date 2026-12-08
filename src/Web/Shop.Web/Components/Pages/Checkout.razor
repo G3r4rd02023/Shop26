@@ -88,6 +88,14 @@ else
                         <ValidationMessage For="@(() => direccion.Phone)" />
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label" for="correo">Correo electrónico</label>
+                    <InputText id="correo" class="form-control" @bind-Value="direccion.Email" />
+                    <div class="form-text">
+                        Te enviaremos la confirmación del pedido a esta dirección.
+                    </div>
+                    <ValidationMessage For="@(() => direccion.Email)" />
+                </div>
 
                 <button class="btn btn-primary mt-2"
                         type="submit"

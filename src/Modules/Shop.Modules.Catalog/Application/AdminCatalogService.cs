@@ -63,7 +63,7 @@ public sealed class AdminCatalogService(
         return await db.Products.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new AdminProduct(
                 x.Id, x.Name, x.Slug, x.Description, x.Price, x.Stock,
-                x.ImageUrl, x.CategoryId, x.Category.Name, x.IsActive))
+                x.ImageUrl, x.CategoryId, x.Category.Name, x.IsActive, x.ImagePublicId))
             .ToListAsync(cancellationToken);
     }
 
@@ -73,7 +73,7 @@ public sealed class AdminCatalogService(
         return await db.Products.AsNoTracking().Where(x => x.Id == id)
             .Select(x => new AdminProduct(
                 x.Id, x.Name, x.Slug, x.Description, x.Price, x.Stock,
-                x.ImageUrl, x.CategoryId, x.Category.Name, x.IsActive))
+                x.ImageUrl, x.CategoryId, x.Category.Name, x.IsActive, x.ImagePublicId))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -109,6 +109,20 @@ public sealed class AdminCatalogService(
         var entity = await db.Products.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (entity is null) return false;
         entity.ToggleActive();
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> UpdateProductImageAsync(
+        Guid id,
+        string? imageUrl,
+        string? imagePublicId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await db.Products.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (entity is null) return false;
+        entity.UpdateImage(imageUrl, imagePublicId);
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }

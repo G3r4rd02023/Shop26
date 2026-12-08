@@ -9,7 +9,8 @@ public sealed record OrderAddressData(
     string City,
     string PostalCode,
     string Country,
-    string Phone);
+    string Phone,
+    string? Email = null);
 
 public sealed record OrderLineData(
     Guid ProductId,

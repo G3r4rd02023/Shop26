@@ -13,7 +13,8 @@ public sealed record DireccionEnvio
         string ciudad,
         string codigoPostal,
         string pais,
-        string telefono)
+        string telefono,
+        string? correo)
     {
         Nombre = nombre;
         Linea1 = linea1;
@@ -22,6 +23,7 @@ public sealed record DireccionEnvio
         CodigoPostal = codigoPostal;
         Pais = pais;
         Telefono = telefono;
+        Correo = correo;
     }
 
     public string Nombre { get; private set; } = string.Empty;
@@ -31,6 +33,7 @@ public sealed record DireccionEnvio
     public string CodigoPostal { get; private set; } = string.Empty;
     public string Pais { get; private set; } = string.Empty;
     public string Telefono { get; private set; } = string.Empty;
+    public string? Correo { get; private set; }
 
     public static DireccionEnvio Crear(
         string nombre,
@@ -39,7 +42,8 @@ public sealed record DireccionEnvio
         string ciudad,
         string codigoPostal,
         string pais,
-        string telefono)
+        string telefono,
+        string? correo = null)
     {
         ValidarObligatorio(nombre, nameof(nombre), "El nombre");
         ValidarObligatorio(linea1, nameof(linea1), "La dirección");
@@ -55,7 +59,8 @@ public sealed record DireccionEnvio
             ciudad.Trim(),
             codigoPostal.Trim(),
             pais.Trim(),
-            telefono.Trim());
+            telefono.Trim(),
+            string.IsNullOrWhiteSpace(correo) ? null : correo.Trim());
     }
 
     private static void ValidarObligatorio(string? valor, string parametro, string campo)

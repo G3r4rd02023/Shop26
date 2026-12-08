@@ -14,6 +14,7 @@ public sealed class Product
         decimal price,
         int stock,
         string? imageUrl,
+        string? imagePublicId,
         Guid categoryId)
     {
         Id = id;
@@ -23,6 +24,7 @@ public sealed class Product
         Price = price;
         Stock = stock;
         ImageUrl = imageUrl;
+        ImagePublicId = imagePublicId;
         CategoryId = categoryId;
         IsActive = true;
         CreatedAt = DateTime.UtcNow;
@@ -35,6 +37,7 @@ public sealed class Product
     public decimal Price { get; private set; }
     public int Stock { get; private set; }
     public string? ImageUrl { get; private set; }
+    public string? ImagePublicId { get; private set; }
     public Guid CategoryId { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -49,7 +52,8 @@ public sealed class Product
         int stock,
         string? imageUrl,
         Guid categoryId,
-        Guid? id = null)
+        Guid? id = null,
+        string? imagePublicId = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -84,6 +88,7 @@ public sealed class Product
             decimal.Round(price, 2),
             stock,
             string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim(),
+            string.IsNullOrWhiteSpace(imagePublicId) ? null : imagePublicId.Trim(),
             categoryId);
     }
 
@@ -96,7 +101,8 @@ public sealed class Product
         decimal price,
         int stock,
         string? imageUrl,
-        Guid categoryId)
+        Guid categoryId,
+        string? imagePublicId = null)
     {
         Validate(name, slug, price, stock, categoryId);
         Name = name.Trim();
@@ -105,7 +111,14 @@ public sealed class Product
         Price = decimal.Round(price, 2);
         Stock = stock;
         ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
+        ImagePublicId = string.IsNullOrWhiteSpace(imagePublicId) ? null : imagePublicId.Trim();
         CategoryId = categoryId;
+    }
+
+    public void UpdateImage(string? imageUrl, string? imagePublicId)
+    {
+        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
+        ImagePublicId = string.IsNullOrWhiteSpace(imagePublicId) ? null : imagePublicId.Trim();
     }
 
     public void ToggleActive() => IsActive = !IsActive;

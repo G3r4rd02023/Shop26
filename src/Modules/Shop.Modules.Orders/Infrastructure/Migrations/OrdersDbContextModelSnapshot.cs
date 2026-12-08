@@ -142,6 +142,11 @@ namespace Shop.Modules.Orders.Infrastructure.Migrations
                                 .HasColumnType("nvarchar(30)")
                                 .HasColumnName("EnvioCodigoPostal");
 
+                            b1.Property<string>("Correo")
+                                .HasMaxLength(256)
+                                .HasColumnType("nvarchar(256)")
+                                .HasColumnName("EnvioCorreo");
+
                             b1.Property<string>("Linea1")
                                 .IsRequired()
                                 .HasMaxLength(300)

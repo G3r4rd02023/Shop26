@@ -13,7 +13,7 @@
 ## Fase 2 — Iteración
 - [x] feature_006_panel_administracion — gestión de productos y categorías (Identity)
 - [x] feature_007_usuarios_y_historial — registro/login e historial de pedidos
-- [ ] feature_008_notificaciones — emails de confirmación de pedido
+- [x] feature_008_notificaciones — emails de confirmación de pedido
 - [ ] feature_009_imagenes_cloudinary — subida/gestión de imágenes en Cloudinary (requiere feature_006)
 
 ## Fase 3 — Producción
@@ -31,5 +31,5 @@
 | feature_005_pagos_paypal | Completada | Sandbox E2E validado (PED-0003, US$2.26 @ 26.50); tasa congelada por pedido; rechazo permite reintentar |
 | feature_006_panel_administracion | Completada | Identity (`identity`), rol `Administrador`, login/logout, CRUD de categorías y productos validado E2E y con pruebas |
 | feature_007_usuarios_y_historial | Completada | Registro/login, asociación de pedidos a Identity e historial protegido |
-| feature_008_notificaciones | Pendiente | Fase 2 |
-| feature_009_imagenes_cloudinary | Pendiente | Fase 2; requiere panel admin (006) |
+| feature_008_notificaciones | Completada | Módulo Notifications con MailKit (SMTP), envío en segundo plano, correo en el checkout y verificación E2E con Mailpit |
+| feature_009_imagenes_cloudinary | En progreso | Implementación lista; pendiente E2E con credenciales reales de Cloudinary |

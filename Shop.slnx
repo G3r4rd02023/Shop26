@@ -10,6 +10,7 @@
     <Project Path="src/Modules/Shop.Modules.Cart/Shop.Modules.Cart.csproj" />
     <Project Path="src/Modules/Shop.Modules.Catalog/Shop.Modules.Catalog.csproj" />
     <Project Path="src/Modules/Shop.Modules.Checkout/Shop.Modules.Checkout.csproj" />
+    <Project Path="src/Modules/Shop.Modules.Notifications/Shop.Modules.Notifications.csproj" />
     <Project Path="src/Modules/Shop.Modules.Orders/Shop.Modules.Orders.csproj" />
     <Project Path="src/Modules/Shop.Modules.Payments/Shop.Modules.Payments.csproj" />
   </Folder>

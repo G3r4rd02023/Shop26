@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\Modules\Shop.Modules.Orders\Shop.Modules.Orders.csproj" />
     <ProjectReference Include="..\..\src\Modules\Shop.Modules.Checkout\Shop.Modules.Checkout.csproj" />
     <ProjectReference Include="..\..\src\Modules\Shop.Modules.Payments\Shop.Modules.Payments.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Shop.Modules.Notifications\Shop.Modules.Notifications.csproj" />
   </ItemGroup>
 
 </Project>

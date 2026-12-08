@@ -26,13 +26,17 @@ public sealed class InMemoryIntegrationEventBus(IServiceProvider serviceProvider
         }
     }
 
-    public void Register<TEvent, THandler>()
+    /// <summary>
+    /// Registra un manejador de eventos de integración. El bus es singleton y se registra
+    /// como singleton, por lo que el registro debe ocurrir una sola vez al construir la aplicación.
+    /// </summary>
+    public void Register<TEvent, THandler>(Func<IServiceProvider, THandler> factory)
         where THandler : IIntegrationEventHandler<TEvent>
     {
         var eventHandlers = handlers.GetOrAdd(typeof(TEvent), _ => []);
         eventHandlers.Add(async (eventData, token) =>
         {
-            var handler = serviceProvider.GetRequiredService<THandler>();
+            var handler = factory(serviceProvider);
             await handler.HandleAsync((TEvent)eventData, token);
         });
     }

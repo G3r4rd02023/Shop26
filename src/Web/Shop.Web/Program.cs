@@ -5,6 +5,7 @@ using Shop.Modules.Cart;
 using Shop.Modules.Checkout;
 using Shop.Modules.Orders;
 using Shop.Modules.Payments;
+using Shop.Modules.Notifications;
 using Shop.Modules.Catalog.Application;
 using Shop.Modules.Catalog.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -60,12 +61,14 @@ builder.Services.AddScoped<CartTokenAccessor>();
 builder.Services.AddScoped<CartState>();
 builder.Services.AddScoped<ISharedDatabaseTransactionFactory, SqlSharedDatabaseTransactionFactory>();
 
+builder.Services.AddControllers();
 builder.Services.AddBuildingBlocks();
 builder.Services.AddCatalogModule(builder.Configuration);
 builder.Services.AddCartModule(builder.Configuration);
 builder.Services.AddCheckoutModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddOrdersModule(builder.Configuration);
+builder.Services.AddNotificationsModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -195,5 +198,10 @@ app.MapPost("/cuenta/auth/logout", async (
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapControllers();
+}
 
 app.Run();

@@ -42,11 +42,18 @@ Almacenar las imágenes de productos en Cloudinary y mantener en la base de dato
 ## 4. Criterios de aceptación
 - [ ] El admin puede subir una imagen y el producto queda con el `SecureUrl` de Cloudinary en la BD.
 - [ ] Reemplazar la imagen borra la anterior en Cloudinary (`ImagePublicId` actualizado).
-- [ ] Archivos > 5 MB o tipos no soportados se rechazan con mensaje en español.
-- [ ] Sin credenciales configuradas, la app arranca con warning y la UI oculta la subida.
-- [ ] Ningún secreto en el repositorio (verificable en el diff).
-- [ ] El catálogo existente (`/tienda`, `/tienda/{slug}`) sigue funcionando igual con URLs externas.
-- [ ] `dotnet test` verde.
+- [x] Archivos > 5 MB o tipos no soportados se rechazan con mensaje en español.
+- [x] Sin credenciales configuradas, la app arranca con warning y la UI oculta la subida.
+- [x] Ningún secreto en el repositorio (verificable en el diff).
+- [x] El catálogo existente (`/tienda`, `/tienda/{slug}`) sigue funcionando igual con URLs externas.
+- [x] `dotnet test` verde.
+
+## 6. Estado de implementación (2026-12-08)
+
+- Implementados contrato `IImageStorage`, `CloudinaryImageStorage`, opciones, validación de archivos y UI de administración.
+- Migración `20261208170959_AddProductImagePublicId` aplicada.
+- Build Release correcto y 48 pruebas unitarias + 1 de integración en verde.
+- Pendiente la validación E2E de subida/reemplazo con credenciales reales de Cloudinary.
 
 ## 5. Fuera de alcance
 - Transformaciones on-the-fly más allá del thumbnail inicial.

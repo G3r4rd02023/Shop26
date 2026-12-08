@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\Modules\Shop.Modules.Checkout\Shop.Modules.Checkout.csproj" />
     <ProjectReference Include="..\..\Modules\Shop.Modules.Payments\Shop.Modules.Payments.csproj" />
     <ProjectReference Include="..\..\Modules\Shop.Modules.Orders\Shop.Modules.Orders.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop.Modules.Notifications\Shop.Modules.Notifications.csproj" />
   </ItemGroup>
 
   <ItemGroup>

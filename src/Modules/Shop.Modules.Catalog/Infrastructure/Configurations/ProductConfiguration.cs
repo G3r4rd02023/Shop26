@@ -32,6 +32,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(product => product.ImageUrl)
             .HasMaxLength(1000);
+        builder.Property(product => product.ImagePublicId)
+            .HasMaxLength(300);
 
         builder.Property(product => product.CreatedAt)
             .HasDefaultValueSql("GETUTCDATE()");

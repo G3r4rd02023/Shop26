@@ -39,4 +39,17 @@ public sealed record OrderPaid(
     string Number,
     string CaptureId,
     decimal AmountUsd,
-    DateTime OccurredAtUtc);
+    DateTime OccurredAtUtc,
+    string CustomerName,
+    string? Email,
+    DateTime CreatedAtUtc,
+    string Status,
+    decimal TotalHnl,
+    IReadOnlyList<OrderPaidLine> Lines,
+    string ShippingAddress);
+
+public sealed record OrderPaidLine(
+    string ProductName,
+    int Quantity,
+    decimal UnitPrice,
+    decimal Total);

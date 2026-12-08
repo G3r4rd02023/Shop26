@@ -23,7 +23,8 @@ internal sealed class OrderStore(IDbContextFactory<OrdersDbContext> dbContextFac
             order.ShippingAddress.City,
             order.ShippingAddress.PostalCode,
             order.ShippingAddress.Country,
-            order.ShippingAddress.Phone);
+            order.ShippingAddress.Phone,
+            order.ShippingAddress.Email);
 
         var lineas = order.Lines
             .Select(linea => LineaPedido.Crear(
@@ -238,7 +239,8 @@ internal sealed class OrderStore(IDbContextFactory<OrdersDbContext> dbContextFac
                 pedido.DireccionEnvio.Ciudad,
                 pedido.DireccionEnvio.CodigoPostal,
                 pedido.DireccionEnvio.Pais,
-                pedido.DireccionEnvio.Telefono),
+                pedido.DireccionEnvio.Telefono,
+                pedido.DireccionEnvio.Correo),
             pedido.Lineas.Select(linea => new OrderLineDetails(
                 linea.ProductoId,
                 linea.NombreProducto,

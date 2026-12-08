@@ -40,6 +40,7 @@ internal sealed class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
             direccion.Property(item => item.CodigoPostal).HasColumnName("EnvioCodigoPostal").HasMaxLength(30).IsRequired();
             direccion.Property(item => item.Pais).HasColumnName("EnvioPais").HasMaxLength(100).IsRequired();
             direccion.Property(item => item.Telefono).HasColumnName("EnvioTelefono").HasMaxLength(40).IsRequired();
+            direccion.Property(item => item.Correo).HasColumnName("EnvioCorreo").HasMaxLength(256);
         });
 
         builder.HasMany(pedido => pedido.Lineas)
