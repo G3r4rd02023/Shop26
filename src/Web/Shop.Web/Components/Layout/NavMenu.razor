@@ -22,8 +22,10 @@
         </AuthorizeView>
     </nav>
     <div class="oneclick-actions">
-        <button class="theme-toggle" type="button" @onclick="CambiarTema" aria-label="Tema: alternar modo claro y oscuro">
-            <span class="theme-icon" aria-hidden="true">Tema</span>
+        <button class="theme-toggle" type="button" @onclick="CambiarTema"
+                aria-label="@(modoOscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro")"
+                aria-pressed="@(modoOscuro ? "true" : "false")">
+            <span class="theme-icon" aria-hidden="true">@(modoOscuro ? "Modo oscuro" : "Modo claro")</span>
         </button>
         <NavLink class="cart-action" href="carrito" aria-label="Ver carrito">
             <span aria-hidden="true">Carrito</span>

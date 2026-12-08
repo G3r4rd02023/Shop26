@@ -71,8 +71,13 @@
             {
                 <div class="mb-3">
                     <label class="form-label" for="archivoImagen">Subir imagen a Cloudinary</label>
-                    <InputFile id="archivoImagen" OnChange="SubirImagen" accept="image/jpeg,image/png,image/webp" />
+                    <InputFile id="archivoImagen" OnChange="SubirImagen" accept="image/jpeg,image/png,image/webp"
+                               disabled="@(!Id.HasValue || subiendoImagen)" />
                     <div class="form-text">JPG, PNG o WebP; máximo 5 MB.</div>
+                    @if (!Id.HasValue)
+                    {
+                        <div class="form-text">Guarda el producto y vuelve a abrirlo en edición para habilitar la subida.</div>
+                    }
                     @if (subiendoImagen)
                     {
                         <div class="form-text">Subiendo imagen...</div>
@@ -85,7 +90,7 @@
                     Cloudinary no está configurado. Puedes continuar usando una URL externa.
                 </div>
             }
-            <button class="btn btn-primary" type="submit">Guardar</button>
+            <button class="btn btn-primary" type="submit" disabled="@subiendoImagen">Guardar</button>
             @if (Id.HasValue)
             {
                 <a class="btn btn-link" href="/admin/productos">Cancelar</a>
@@ -191,7 +196,7 @@
     {
         if (!Id.HasValue || args.FileCount == 0)
         {
-            mensaje = "Guarda primero el producto para poder subir una imagen.";
+            mensaje = "Guarda el producto y vuelve a abrirlo en edición para subir una imagen.";
             error = true;
             return;
         }
