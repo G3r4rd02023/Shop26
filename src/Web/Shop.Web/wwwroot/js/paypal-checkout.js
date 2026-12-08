@@ -17,7 +17,11 @@ async function cargarSdk(clientId) {
 
             script.src = `https://www.paypal.com/sdk/js?${parametros}`;
             script.onload = resolve;
-            script.onerror = () => reject(new Error("No se pudo cargar PayPal."));
+            script.onerror = () => {
+                sdkPromise = undefined;
+                script.remove();
+                reject(new Error("No se pudo cargar PayPal."));
+            };
             document.head.appendChild(script);
         });
     }

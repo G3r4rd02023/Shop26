@@ -37,7 +37,7 @@ else
             }
             else
             {
-                <p class="text-success">Disponible</p>
+                <p class="text-success">Disponibles: @product.Stock</p>
                 <button class="btn btn-primary" @onclick="AddToCart">Añadir al carrito</button>
                 @if (!string.IsNullOrWhiteSpace(message))
                 {

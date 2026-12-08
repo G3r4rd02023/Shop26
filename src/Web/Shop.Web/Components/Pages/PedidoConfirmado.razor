@@ -108,7 +108,23 @@ else
 
                 @if (ServicioCheckout.PayPalDisponible)
                 {
-                    <div id="paypal-buttons"></div>
+                    <button class="btn btn-warning mb-3"
+                            type="button"
+                            @onclick="MostrarBotonPaypal">
+                        Pagar con PayPal
+                    </button>
+                    <div id="paypal-buttons" class="mt-3" aria-label="Botón de pago PayPal">
+                        @if (solicitandoPaypal)
+                        {
+                            <span class="text-muted">Cargando el botón de PayPal...</span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(errorPaypal))
+                    {
+                        <div class="alert alert-warning mt-2" role="alert">
+                            @errorPaypal
+                        </div>
+                    }
                 }
                 else
                 {
@@ -141,6 +157,9 @@ else
 
     private OrderDetails? pedido;
     private string? mensaje;
+    private string? errorPaypal;
+    private bool solicitandoPaypal;
+    private bool paypalRenderizado;
     private IJSObjectReference? moduloPayPal;
     private DotNetObjectReference<PedidoConfirmado>? referenciaDotNet;
 
@@ -151,7 +170,10 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || pedido?.Status != "PendienteDePago" || !ServicioCheckout.PayPalDisponible)
+        if (pedido?.Status != "PendienteDePago" ||
+            !ServicioCheckout.PayPalDisponible ||
+            !solicitandoPaypal ||
+            paypalRenderizado)
         {
             return;
         }
@@ -166,12 +188,21 @@ else
                 "renderizarBotones",
                 referenciaDotNet,
                 ServicioCheckout.PayPalClientId);
+            paypalRenderizado = true;
         }
-        catch (JSException)
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
-            mensaje = "No se pudo cargar PayPal. Recarga la página para volver a intentarlo.";
+            errorPaypal = "No se pudo cargar PayPal. Pulsa nuevamente “Pagar con PayPal” para reintentar.";
+            solicitandoPaypal = false;
             StateHasChanged();
         }
+    }
+
+    private Task MostrarBotonPaypal()
+    {
+        errorPaypal = null;
+        solicitandoPaypal = true;
+        return InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]

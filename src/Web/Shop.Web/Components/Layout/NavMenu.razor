@@ -3,62 +3,52 @@
 @using Shop.Modules.Cart.Application
 @using Shop.Web.Infrastructure
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
 @inject CartService Carrito
 @inject CartTokenAccessor CartToken
 @inject CartState CartState
+@inject IJSRuntime JS
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-            <a class="navbar-brand" href="">TiendaModular</a>
-    </div>
-</div>
-
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
-            </NavLink>
-        </div>
+<header class="oneclick-header">
+    <a class="oneclick-brand" href="/" aria-label="OneClick, inicio">
+        <span class="brand-mark">1</span>
+        <span>One<span>Click</span></span>
+    </a>
+    <nav class="oneclick-nav" aria-label="Navegación principal">
+        <NavLink href="tienda">Tienda</NavLink>
         <AuthorizeView>
-            <Authorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="cuenta">Mi cuenta</NavLink>
-                </div>
-            </Authorized>
-            <NotAuthorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="cuenta/login">Iniciar sesión</NavLink>
-                </div>
-            </NotAuthorized>
+            <Authorized><NavLink href="cuenta">Mi cuenta</NavLink></Authorized>
+            <NotAuthorized><NavLink href="cuenta/login">Iniciar sesión</NavLink></NotAuthorized>
         </AuthorizeView>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="tienda">
-                <span class="bi bi-bag-fill" aria-hidden="true"></span> Tienda
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="carrito">
-                <span class="bi bi-cart-fill" aria-hidden="true"></span> Carrito
-                @if (itemCount > 0)
-                {
-                    <span class="badge bg-primary ms-1">@itemCount</span>
-                }
-            </NavLink>
-        </div>
     </nav>
-</div>
+    <div class="oneclick-actions">
+        <button class="theme-toggle" type="button" @onclick="CambiarTema" aria-label="Tema: alternar modo claro y oscuro">
+            <span class="theme-icon" aria-hidden="true">Tema</span>
+        </button>
+        <NavLink class="cart-action" href="carrito" aria-label="Ver carrito">
+            <span aria-hidden="true">Carrito</span>
+            @if (itemCount > 0) { <b>@itemCount</b> }
+        </NavLink>
+    </div>
+</header>
 
 @code {
     private int itemCount;
+    private bool modoOscuro;
 
     protected override async Task OnInitializedAsync()
     {
         CartState.Changed += OnCartChanged;
         await LoadCountAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            modoOscuro = await JS.InvokeAsync<bool>("oneClickTheme.init");
+            StateHasChanged();
+        }
     }
 
     private async Task LoadCountAsync()
@@ -81,4 +71,10 @@
         });
 
     public void Dispose() => CartState.Changed -= OnCartChanged;
+
+    private async Task CambiarTema()
+    {
+        modoOscuro = !modoOscuro;
+        await JS.InvokeVoidAsync("oneClickTheme.set", modoOscuro);
+    }
 }

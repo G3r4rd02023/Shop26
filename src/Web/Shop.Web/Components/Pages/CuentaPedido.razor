@@ -17,7 +17,9 @@ else
     <p>Estado: <strong>@pedido.Status</strong></p>
     @if (pedido.Status == "PendienteDePago")
     {
-        <a class="btn btn-primary mb-3" href="/pedido/@pedido.Number">Pagar con PayPal</a>
+        <a class="btn btn-primary mb-3" href="/pedido/@pedido.Number">
+            Pagar con PayPal
+        </a>
     }
     <ul class="list-group mb-3">
         @foreach (var linea in pedido.Lines)

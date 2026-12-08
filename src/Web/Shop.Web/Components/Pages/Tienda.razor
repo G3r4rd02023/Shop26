@@ -10,9 +10,16 @@
 
 <PageTitle>Tienda</PageTitle>
 
-<h1>Catálogo</h1>
+<div class="store-heading">
+    <div>
+        <p class="home-kicker">OneClick / catálogo</p>
+        <h1>Encuentra algo que te haga la vida más fácil.</h1>
+        <p class="store-subtitle">Explora productos útiles, precios claros y entrega sin complicaciones.</p>
+    </div>
+    <div class="store-count">Compra con confianza<br /><strong>PayPal seguro</strong></div>
+</div>
 
-<div class="row g-3 mb-4">
+<div class="catalog-toolbar row g-3 mb-4">
     <div class="col-md-6">
         <label class="form-label" for="busqueda">Buscar productos</label>
         <input id="busqueda" class="form-control" @bind="search" @bind:event="oninput"
@@ -49,12 +56,20 @@ else
         {
             <div class="col">
                 <article class="card h-100 shadow-sm">
-                    <img class="card-img-top" src="@product.ImageUrl" alt="@product.Name" />
+                    <img class="card-img-top" src="@product.ImageUrl" alt="@product.Name" loading="lazy" />
                     <div class="card-body d-flex flex-column">
                         <small class="text-muted">@product.CategoryName</small>
                         <h2 class="h5 card-title">@product.Name</h2>
                         <p class="card-text text-muted flex-grow-1">@product.Description</p>
-                        <strong class="fs-5 mb-3">@product.Price.ToString("C")</strong>
+                        <strong class="fs-5">@product.Price.ToString("C")</strong>
+                        @if (product.Stock == 0)
+                        {
+                            <p class="stock-label stock-out">Sin existencias</p>
+                        }
+                        else
+                        {
+                            <p class="stock-label">Disponibles: @product.Stock</p>
+                        }
                         <button class="btn btn-primary mb-2" disabled="@(product.Stock == 0)"
                                 @onclick="() => AddToCart(product.Id)">
                             @(product.Stock == 0 ? "Sin existencias" : "Añadir al carrito")

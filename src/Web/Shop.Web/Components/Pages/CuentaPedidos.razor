@@ -34,7 +34,9 @@ else
                     <a href="/cuenta/pedidos/@pedido.Number">Ver detalle</a>
                     @if (pedido.Status == "PendienteDePago")
                     {
-                        <a class="btn btn-sm btn-primary ms-2" href="/pedido/@pedido.Number">Pagar</a>
+                        <a class="btn btn-sm btn-primary ms-2" href="/pedido/@pedido.Number">
+                            Pagar con PayPal
+                        </a>
                     }
                 </td>
             </tr>
