@@ -69,8 +69,17 @@ public sealed class CloudinaryImageStorage : IImageStorage
         var result = await cloudinary.UploadAsync(uploadParams, cancellationToken);
         if (result.Error is not null || result.SecureUrl is null)
         {
-            throw new InvalidOperationException(
-                result.Error?.Message ?? "Cloudinary no devolvió una URL segura.");
+            var detalle = result.Error?.Message ?? "Cloudinary no devolvió una URL segura.";
+            logger.LogError("Cloudinary rechazó la subida de {FileName}: {Detalle}.", fileName, detalle);
+
+            if (EsErrorDeCredenciales(detalle))
+            {
+                throw new InvalidOperationException(
+                    "Cloudinary rechazó las credenciales configuradas. " +
+                    "Revisa CloudName, ApiKey y ApiSecret en la configuración.");
+            }
+
+            throw new InvalidOperationException($"Cloudinary no pudo subir la imagen: {detalle}");
         }
 
         return new ContractImageUploadResult(
@@ -104,8 +113,13 @@ public sealed class CloudinaryImageStorage : IImageStorage
         }
     }
 
-    public string? ExtractPublicId(string imageUrl)
-    {
+    private static bool EsErrorDeCredenciales(string detalle) =>
+        detalle.Contains("Invalid Signature", StringComparison.OrdinalIgnoreCase) ||
+        detalle.Contains("Invalid credentials", StringComparison.OrdinalIgnoreCase) ||
+        detalle.Contains("api_secret", StringComparison.OrdinalIgnoreCase) ||
+        detalle.Contains("api_key", StringComparison.OrdinalIgnoreCase);
+
+    public string? ExtractPublicId(string imageUrl)    {
         if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
         {
             return null;

@@ -84,6 +84,54 @@ public sealed class AdminCatalogServiceTests
     }
 
     [Fact]
+    public async Task Actualizar_datos_sin_cambiar_la_url_conserva_el_public_id_de_la_imagen()
+    {
+        var service = CrearServicio();
+        var categoria = await service.CreateCategoryAsync(new SaveCategoryData("Hogar", "hogar"));
+        var imageUrl = "https://res.cloudinary.com/demo/image/upload/producto.jpg";
+        var producto = await service.CreateProductAsync(
+            new SaveProductData("Lámpara", "lampara", "Luz cálida", 10m, 3, imageUrl, categoria.Id));
+        await service.UpdateProductImageAsync(producto.Id, imageUrl, "productos/lampara");
+
+        await service.UpdateProductAsync(
+            producto.Id,
+            new SaveProductData(
+                "Lámpara de mesa", "lampara", "Luz cálida", 10m, 3, imageUrl, categoria.Id));
+
+        var guardado = await service.GetProductAsync(producto.Id);
+        Assert.Equal("productos/lampara", guardado!.ImagePublicId);
+    }
+
+    [Fact]
+    public async Task Cambiar_la_url_de_imagen_limpia_el_public_id_anterior()
+    {
+        var service = CrearServicio();
+        var categoria = await service.CreateCategoryAsync(new SaveCategoryData("Hogar", "hogar"));
+        var producto = await service.CreateProductAsync(
+            new SaveProductData(
+                "Lámpara",
+                "lampara",
+                "Luz cálida",
+                10m,
+                3,
+                "https://res.cloudinary.com/demo/image/upload/producto.jpg",
+                categoria.Id));
+        await service.UpdateProductImageAsync(
+            producto.Id,
+            producto.ImageUrl,
+            "productos/lampara");
+
+        await service.UpdateProductAsync(
+            producto.Id,
+            new SaveProductData(
+                "Lámpara", "lampara", "Luz cálida", 10m, 3,
+                "https://example.com/nueva-imagen.jpg", categoria.Id));
+
+        var guardado = await service.GetProductAsync(producto.Id);
+        Assert.Null(guardado!.ImagePublicId);
+    }
+
+    [Fact]
     public async Task No_permite_crear_producto_en_categoria_inactiva()
     {
         var service = CrearServicio();

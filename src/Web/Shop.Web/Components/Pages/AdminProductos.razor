@@ -6,8 +6,10 @@
 @using Microsoft.EntityFrameworkCore
 @using Shop.Contracts.Catalog
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.Logging
 @inject IAdminCatalogService CatalogoAdmin
 @inject IImageStorage AlmacenImagenes
+@inject ILogger<AdminProductos> Log
 
 <PageTitle>Productos</PageTitle>
 
@@ -82,6 +84,12 @@
                     {
                         <div class="form-text">Subiendo imagen...</div>
                     }
+                    @if (!string.IsNullOrWhiteSpace(mensajeImagen))
+                    {
+                        <div class="alert @(errorImagen ? "alert-danger" : "alert-success") small mt-2 mb-0" role="status">
+                            @mensajeImagen
+                        </div>
+                    }
                 </div>
             }
             else
@@ -131,12 +139,16 @@
     private ProductForm modelo = new();
     private string? mensaje;
     private bool error;
+    private string? mensajeImagen;
+    private bool errorImagen;
     private bool subiendoImagen;
 
     protected override async Task OnParametersSetAsync()
     {
         categorias = (await CatalogoAdmin.GetCategoriesAsync()).ToList();
         productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
+        mensajeImagen = null;
+        errorImagen = false;
         modelo = new();
         if (Id.HasValue)
         {
@@ -167,7 +179,14 @@
                 modelo.Stock, modelo.ImageUrl, modelo.CategoryId);
             if (Id.HasValue)
             {
-                await CatalogoAdmin.UpdateProductAsync(Id.Value, data);
+                var actualizado = await CatalogoAdmin.UpdateProductAsync(Id.Value, data);
+                if (!actualizado)
+                {
+                    error = true;
+                    mensaje = "No se encontró el producto. Actualiza la página y vuelve a intentarlo.";
+                    return;
+                }
+
                 mensaje = "Producto actualizado.";
             }
             else
@@ -194,10 +213,13 @@
 
     private async Task SubirImagen(InputFileChangeEventArgs args)
     {
+        mensajeImagen = null;
+        errorImagen = false;
+
         if (!Id.HasValue || args.FileCount == 0)
         {
-            mensaje = "Guarda el producto y vuelve a abrirlo en edición para subir una imagen.";
-            error = true;
+            mensajeImagen = "Guarda el producto y vuelve a abrirlo en edición para subir una imagen.";
+            errorImagen = true;
             return;
         }
 
@@ -205,15 +227,15 @@
         var tiposPermitidos = new[] { "image/jpeg", "image/png", "image/webp" };
         if (!tiposPermitidos.Contains(archivo.ContentType, StringComparer.OrdinalIgnoreCase))
         {
-            mensaje = "El archivo debe ser JPG, PNG o WebP.";
-            error = true;
+            mensajeImagen = "El archivo debe ser JPG, PNG o WebP.";
+            errorImagen = true;
             return;
         }
 
         if (archivo.Size > 5 * 1024 * 1024)
         {
-            mensaje = "La imagen no puede superar los 5 MB.";
-            error = true;
+            mensajeImagen = "La imagen no puede superar los 5 MB.";
+            errorImagen = true;
             return;
         }
 
@@ -224,10 +246,17 @@
             await using var contenido = archivo.OpenReadStream(5 * 1024 * 1024);
             var subida = await AlmacenImagenes.UploadAsync(contenido, archivo.Name);
             var anterior = modelo.ImagePublicId;
-            await CatalogoAdmin.UpdateProductImageAsync(
+            var actualizada = await CatalogoAdmin.UpdateProductImageAsync(
                 Id.Value,
                 subida.Url,
                 subida.PublicId);
+            if (!actualizada)
+            {
+                await AlmacenImagenes.DeleteAsync(subida.PublicId);
+                errorImagen = true;
+                mensajeImagen = "No se encontró el producto. La imagen no se guardó; actualiza la página y vuelve a intentarlo.";
+                return;
+            }
 
             if (!string.IsNullOrWhiteSpace(anterior) &&
                 !string.Equals(anterior, subida.PublicId, StringComparison.Ordinal))
@@ -238,13 +267,19 @@
             modelo.ImageUrl = subida.Url;
             modelo.ImagePublicId = subida.PublicId;
             productos = (await CatalogoAdmin.GetProductsAsync()).ToList();
-            error = false;
-            mensaje = "Imagen subida correctamente.";
+            errorImagen = false;
+            mensajeImagen = "Imagen subida correctamente.";
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            error = true;
-            mensaje = ex.Message;
+            errorImagen = true;
+            mensajeImagen = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Log.LogError(ex, "Error inesperado al subir la imagen del producto {ProductId}.", Id);
+            errorImagen = true;
+            mensajeImagen = "No se pudo subir la imagen. Inténtalo de nuevo en unos minutos.";
         }
         finally
         {

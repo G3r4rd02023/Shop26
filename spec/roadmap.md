@@ -14,12 +14,15 @@
 - [x] feature_006_panel_administracion — gestión de productos y categorías (Identity)
 - [x] feature_007_usuarios_y_historial — registro/login e historial de pedidos
 - [x] feature_008_notificaciones — emails de confirmación de pedido
-- [ ] feature_009_imagenes_cloudinary — subida/gestión de imágenes en Cloudinary (requiere feature_006)
+- [x] feature_009_imagenes_cloudinary — subida/gestión de imágenes en Cloudinary (requiere feature_006)
 
 ## Fase 3 — Producción
 - [ ] Contenedores Docker y despliegue
 - [ ] PayPal en modo live
 - [ ] Observabilidad (logs estructurados, health checks)
+
+## Fase 4 — Deuda técnica y UI
+- [ ] feature_010_migracion_tailwind — reemplazo de Bootstrap por Tailwind v4 + DaisyUI (plan documentado, sin implementar)
 
 ## Estado de features
 | Feature | Estado | Notas |
@@ -32,4 +35,5 @@
 | feature_006_panel_administracion | Completada | Identity (`identity`), rol `Administrador`, login/logout, CRUD de categorías y productos validado E2E y con pruebas |
 | feature_007_usuarios_y_historial | Completada | Registro/login, asociación de pedidos a Identity e historial protegido |
 | feature_008_notificaciones | Completada | Módulo Notifications con MailKit (SMTP), envío en segundo plano, correo en el checkout y verificación E2E con Mailpit |
-| feature_009_imagenes_cloudinary | En progreso | Implementación lista; pendiente E2E con credenciales reales de Cloudinary |
+| feature_009_imagenes_cloudinary | Completada | Subida y reemplazo validados E2E con Cloudinary real; credenciales corregidas en user-secrets |
+| feature_010_migracion_tailwind | Propuesta | Plan completo en `features/feature_010_migracion_tailwind.md`; Bootstrap sigue vigente hasta aprobar la Fase A |

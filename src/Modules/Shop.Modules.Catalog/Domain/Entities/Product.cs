@@ -110,8 +110,14 @@ public sealed class Product
         Description = description.Trim();
         Price = decimal.Round(price, 2);
         Stock = stock;
-        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
-        ImagePublicId = string.IsNullOrWhiteSpace(imagePublicId) ? null : imagePublicId.Trim();
+        var imageUrlNormalizada = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
+        if (!string.Equals(ImageUrl, imageUrlNormalizada, StringComparison.Ordinal) ||
+            !string.IsNullOrWhiteSpace(imagePublicId))
+        {
+            ImagePublicId = string.IsNullOrWhiteSpace(imagePublicId) ? null : imagePublicId.Trim();
+        }
+
+        ImageUrl = imageUrlNormalizada;
         CategoryId = categoryId;
     }
 

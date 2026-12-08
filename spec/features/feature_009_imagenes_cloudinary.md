@@ -40,8 +40,8 @@ Almacenar las imágenes de productos en Cloudinary y mantener en la base de dato
 7. Pruebas: unitarias con Cloudinary mockeado (subida OK, archivo demasiado grande, credenciales ausentes) e integración del guardado de URL en el producto.
 
 ## 4. Criterios de aceptación
-- [ ] El admin puede subir una imagen y el producto queda con el `SecureUrl` de Cloudinary en la BD.
-- [ ] Reemplazar la imagen borra la anterior en Cloudinary (`ImagePublicId` actualizado).
+- [x] El admin puede subir una imagen y el producto queda con el `SecureUrl` de Cloudinary en la BD.
+- [x] Reemplazar la imagen borra la anterior en Cloudinary (`ImagePublicId` actualizado).
 - [x] Archivos > 5 MB o tipos no soportados se rechazan con mensaje en español.
 - [x] Sin credenciales configuradas, la app arranca con warning y la UI oculta la subida.
 - [x] Ningún secreto en el repositorio (verificable en el diff).
@@ -52,8 +52,9 @@ Almacenar las imágenes de productos en Cloudinary y mantener en la base de dato
 
 - Implementados contrato `IImageStorage`, `CloudinaryImageStorage`, opciones, validación de archivos y UI de administración.
 - Migración `20261208170959_AddProductImagePublicId` aplicada.
-- Build Release correcto y 48 pruebas unitarias + 1 de integración en verde.
-- Pendiente la validación E2E de subida/reemplazo con credenciales reales de Cloudinary.
+- Build Release correcto y 50 pruebas unitarias + 1 de integración en verde.
+- Validación E2E con credenciales reales de Cloudinary: subida correcta (producto con `SecureUrl` e `ImagePublicId` en BD) y reemplazo con borrado de la imagen anterior verificados en navegador.
+- La subida fallaba por un `ApiSecret` mal copiado (`Invalid Signature` / `401 api_secret mismatch`); corregido en user-secrets. Los errores de credenciales de Cloudinary ahora se muestran junto al campo de imagen con un mensaje claro en español.
 
 ## 5. Fuera de alcance
 - Transformaciones on-the-fly más allá del thumbnail inicial.
